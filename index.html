@@ -93,7 +93,10 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
 .fg .full{grid-column:1/-1}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(10,10,10,.55);display:flex;align-items:flex-start;justify-content:center;padding:max(4vh,16px) 12px;overflow:auto}
-.modal .card{width:min(860px,100%);padding:22px}
+.modal .card{width:min(860px,100%);padding:22px;position:relative}
+.modal .mx{position:absolute;top:10px;right:12px;border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--mut);padding:4px 8px}
+.mfoot{position:sticky;bottom:-22px;background:var(--sf);margin:18px -22px -22px;padding:14px 22px;border-top:1px solid var(--line);z-index:2}
+.srch{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.srch input,.srch select{flex:1;min-width:160px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 18px;border-radius:999px;z-index:60;font-size:14px}
 .note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:16px}
 .items .it{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) 120px 70px 130px 36px;gap:8px;align-items:end;margin-bottom:8px}
@@ -427,6 +430,7 @@ function render(){
   fillBlobs(document);
 }
 const after={};
+after.clientes=()=>{const q=$('#cq'),e=$('#ce');if(!q)return;const f=()=>{S.cq=q.value;S.ce=e.value;const t=q.value.trim().toLowerCase();document.querySelectorAll('tr[data-q]').forEach(r=>{r.hidden=!(r.dataset.q.includes(t)&&(!e.value||r.dataset.e===e.value))})};q.addEventListener('input',f);e.addEventListener('change',f);f()};
 
 /* ================= totales de presupuesto ================= */
 function tot(p){let u=0,mm=0;(p?.items||[]).forEach(i=>{const v=(+i.cant||1)*(+i.precio||0);if(i.modo==='mensual')mm+=v;else u+=v});return{u,m:mm}}
@@ -466,19 +470,19 @@ function vClientes(){
   if(S.detail&&S.clientes[S.detail])return vCliente(S.detail);
   const cl=arr('clientes').sort((a,b)=>ESTADOS_CLI.indexOf(a.estado)-ESTADOS_CLI.indexOf(b.estado)||a.nombre.localeCompare(b.nombre));
   return `<div class="row between"><div><h1>Clientes</h1><p class="sub">Cada cliente con sus datos, su onboarding, presupuestos y avances.</p></div><button class="btn pri" data-a="nuevoCli">Nuevo cliente</button></div>
-  <div class="card">${cl.length?`<div class="tbl"><table><thead><tr><th>Marca</th><th>Rubro</th><th>Contacto</th><th>Onboarding</th><th>Estado</th></tr></thead><tbody>${cl.map(c=>{const n=ONB.filter(([k])=>c.onboarding?.[k]).length;return `<tr class="click" data-cli="${esc(c.id)}"><td><b>${esc(c.nombre)}</b></td><td>${esc(c.rubro)}</td><td>${esc(c.contacto)}</td><td style="min-width:120px"><div class="bar"><i style="width:${n/ONB.length*100}%"></i></div></td><td><span class="pill st-${esc(c.estado)}">${esc(c.estado)}</span></td></tr>`}).join('')}</tbody></table></div>`:`<p class="empty">Todavía no hay clientes cargados. Empezá con “Nuevo cliente”.</p>`}</div>`;
+  <div class="card">${cl.length?`<div class="srch"><input id="cq" type="search" placeholder="Buscar por marca, rubro o contacto" value="${esc(S.cq||'')}"><select id="ce"><option value="">Todos los estados</option>${ESTADOS_CLI.map(x=>`<option ${x===S.ce?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="tbl"><table><thead><tr><th>Marca</th><th>Rubro</th><th>Contacto</th><th>Onboarding</th><th>Estado</th></tr></thead><tbody>${cl.map(c=>{const n=ONB.filter(([k])=>c.onboarding?.[k]).length;return `<tr class="click" data-cli="${esc(c.id)}" data-q="${esc([c.nombre,c.rubro,c.contacto,c.razonSocial,c.instagram].join(' ').toLowerCase())}" data-e="${esc(c.estado)}"><td><b>${esc(c.nombre)}</b></td><td>${esc(c.rubro)}</td><td>${esc(c.contacto)}</td><td style="min-width:120px"><div class="bar"><i style="width:${n/ONB.length*100}%"></i></div></td><td><span class="pill st-${esc(c.estado)}">${esc(c.estado)}</span></td></tr>`}).join('')}</tbody></table></div>`:`<p class="empty">Todavía no hay clientes cargados. Empezá con “Nuevo cliente”.</p>`}</div>`;
 }
 function vCliente(id){
   const c={id,...S.clientes[id]};
   const pr=arr('proyectos').filter(p=>p.clienteId===id),pe=arr('presupuestos').filter(p=>p.clienteId===id),av=arr('avances').filter(a=>a.clienteId===id).sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
-  const info=[['Razón social',c.razonSocial],['Contacto',c.contacto],['Mail',c.email],['Teléfono',c.tel],['CUIT / DNI',c.cuit],['Domicilio',c.domicilio],['Instagram',c.instagram],['Cliente desde',fShort(c.inicio)]].filter(x=>x[1]);
+  const info=[['Razón social',c.razonSocial],['Contacto',c.contacto],['Mail',c.email],['Teléfono',c.tel],['CUIT / DNI',c.cuit],['Domicilio',c.domicilio],['Instagram',c.instagram?'@'+c.instagram.replace(/^@|https?:\/\/(www\.)?instagram\.com\//g,'').replace(/\/$/,''):''],['Cliente desde',fShort(c.inicio)]].filter(x=>x[1]);
   return `<button class="btn ghost sm" data-a="back">← Clientes</button>
   <div class="row between" style="margin:14px 0 18px"><div><h1>${esc(c.nombre)}</h1><div class="row"><span class="pill st-${esc(c.estado)}">${esc(c.estado)}</span><span class="m" style="color:var(--mut)">${esc(c.rubro)}</span>${safeUrl(c.drive)?`<a href="${esc(c.drive)}" target="_blank" rel="noopener">Abrir Drive</a>`:''}</div></div>
   <div class="row"><button class="btn" data-a="editCli" data-id="${esc(id)}">Editar datos</button><button class="btn" data-a="docCli" data-id="${esc(id)}">Generar documento</button><button class="btn pri" data-a="nuevoAv" data-id="${esc(id)}">Subir avance</button></div></div>
   <div class="grid g2">
    <div class="card"><h2>Onboarding</h2><div class="steps">${ONB.map(([k,l],i)=>`<button class="step ${c.onboarding?.[k]?'on':''}" data-onb="${k}" data-id="${esc(id)}"><span class="ck">${c.onboarding?.[k]?'✓':''}</span><span>${i+1}. ${l}</span></button>`).join('')}</div></div>
    <div class="card"><h2>Datos</h2>${info.length?`<div class="list">${info.map(([k,v])=>`<div class="li"><span class="m">${k}</span><span style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>`:'<p class="empty">Faltan datos. Completalos para que los documentos salgan listos.</p>'}
-   ${c.servicios?`<h3 style="margin-top:14px">Servicios</h3><p style="white-space:pre-line;margin:0">${esc(c.servicios)}</p>`:''}${c.notas?`<h3 style="margin-top:14px">Notas</h3><p style="white-space:pre-line;margin:0;color:var(--mut)">${esc(c.notas)}</p>`:''}</div>
+   ${c.servicios?`<h3 style="margin-top:14px">Servicios</h3><p style="white-space:pre-line;margin:0">${esc(c.servicios)}</p>`:''}${c.recursos?`<h3 style="margin-top:14px">Recursos</h3><div class="list">${c.recursos.split('\n').filter(x=>x.trim()).map(l=>{const [n,u]=l.includes('|')?l.split('|').map(x=>x.trim()):[l.trim(),l.trim()];return `<div class="li"><span>${safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`:esc(l)}</span></div>`}).join('')}</div>`:''}${c.notas?`<h3 style="margin-top:14px">Notas</h3><p style="white-space:pre-line;margin:0;color:var(--mut)">${esc(c.notas)}</p>`:''}</div>
    <div class="card"><div class="row between"><h2>Proyectos</h2><button class="btn sm ghost" data-a="nuevoPro" data-id="${esc(id)}">Agregar</button></div>${pr.length?`<div class="list">${pr.map(p=>`<div class="li" style="cursor:pointer" data-pro="${esc(p.id)}"><div><div class="t">${esc(p.nombre)}</div><div class="m">${esc(p.responsable||'')}${p.entrega?' · entrega '+fShort(p.entrega):''}</div></div><span class="pill">${esc(p.etapa)}</span></div>`).join('')}</div>`:'<p class="empty">Sin proyectos.</p>'}</div>
    <div class="card"><div class="row between"><h2>Presupuestos</h2><button class="btn sm ghost" data-a="nuevoPre" data-id="${esc(id)}">Nuevo</button></div>${pe.length?`<div class="list">${pe.map(p=>{const t=tot(p);return `<div class="li" style="cursor:pointer" data-pre="${esc(p.id)}"><div><div class="t">${esc(p.numero)} · ${esc(p.titulo)}</div><div class="m">${t.u?money(t.u)+' único':''}${t.u&&t.m?' + ':''}${t.m?money(t.m)+'/mes':''}</div></div><span class="pill st-${esc(p.estado)}">${esc(p.estado)}</span></div>`}).join('')}</div>`:'<p class="empty">Sin presupuestos.</p>'}</div>
   </div>
@@ -490,31 +494,47 @@ function avList(av,showCli){
 }
 
 /* ================= formularios genéricos ================= */
-function openForm(title,fields,data,onSave,extra=''){
+function openForm(title,fields,data,onSave,extra='',key){
+  const dk=key?'pandito-borrador:'+key:null,dr=dk?loadDraft(dk):null;
   const body=fields.map(([k,l,t,o])=>{const v=data[k]??'';const full=t==='textarea'?' full':'';
     if(t==='select')return `<label class="f${full}">${l}<select id="f_${k}">${o.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
     if(t==='textarea')return `<label class="f full">${l}<textarea id="f_${k}">${esc(v)}</textarea></label>`;
     return `<label class="f">${l}<input id="f_${k}" type="${t||'text'}" value="${esc(v)}"></label>`}).join('');
-  modal(`<h2>${esc(title)}</h2><form id="mf"><div class="fg">${body}</div>${extra}<div class="row between" style="margin-top:18px"><span>${data.__del?`<button type="button" class="btn danger" id="mdel">Borrar</button>`:''}</span><span class="row"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></span></div></form>`);
-  $('#mf').addEventListener('submit',async e=>{e.preventDefault();const out={};fields.forEach(([k,,t])=>{let v=$('#f_'+k).value;if(t==='number')v=Number(v);out[k]=v});try{await onSave(out);closeModal()}catch(err){}});
+  modal(`<h2>${esc(title)}</h2>${dr?`<div class="note">Recuperamos lo que estabas escribiendo la última vez. <a href="#" id="drx">Descartar</a></div>`:''}<form id="mf"><div class="fg">${body}</div>${extra}<div class="row between mfoot"><span>${data.__del?`<button type="button" class="btn danger" id="mdel">Borrar</button>`:''}</span><span class="row"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Guardar</button></span></div></form>`);
+  S.draftKey=dk;
+  if(dr){Object.entries(dr).forEach(([k,v])=>{const x=document.getElementById(k);if(x&&x.closest('#mf'))x.value=v});S.formChanged=true;
+    $('#drx').addEventListener('click',e=>{e.preventDefault();clearDraft(dk);S.draftKey=null;closeModal();openForm(title,fields,data,onSave,extra,key)})}
+  $('#mf').addEventListener('submit',async e=>{e.preventDefault();const b=$('#mf .btn.pri');if(b.disabled)return;const out={};fields.forEach(([k,,t])=>{let v=$('#f_'+k).value;if(t==='number')v=Number(v);out[k]=v});b.disabled=true;b.textContent='Guardando…';try{await onSave(out);clearDraft(dk);closeModal();toast('Guardado')}catch(err){b.disabled=false;b.textContent='Guardar'}});
   if(data.__del)$('#mdel').addEventListener('click',()=>confirmBox('¿Seguro? Esto no se puede deshacer.',async()=>{await data.__del();closeModal()}));
 }
-function modal(html){$('#layer').innerHTML=`<div class="modal" id="mod"><div class="card" role="dialog" aria-modal="true">${html}</div></div>`;$('#mod').addEventListener('click',e=>{if(e.target.id==='mod'||e.target.closest('[data-close]'))closeModal()});const f=$('#mod input,#mod select,#mod textarea');f&&f.focus()}
-function closeModal(){$('#layer').innerHTML='';if(S.dirty){S.dirty=false;render()}}
-function confirmBox(msg,yes){const d=document.createElement('div');d.className='modal';d.style.zIndex=55;d.innerHTML=`<div class="card" style="max-width:420px"><p style="margin-top:0">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-n>Cancelar</button><button class="btn danger" data-y>Sí, borrar</button></div></div>`;document.body.appendChild(d);d.addEventListener('click',async e=>{if(e.target.closest('[data-y]')){d.remove();await yes()}else if(e.target.closest('[data-n]')||e.target===d)d.remove()})}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function modal(html){$('#layer').innerHTML=`<div class="modal" id="mod"><div class="card" role="dialog" aria-modal="true"><button type="button" class="mx" data-close aria-label="Cerrar">×</button>${html}</div></div>`;S.formChanged=false;
+  $('#mod').addEventListener('click',e=>{if(e.target.closest('[data-close]'))tryClose()});
+  $('#mod').addEventListener('input',()=>{S.formChanged=true;saveDraft()});
+  const f=$('#mod input,#mod select,#mod textarea');f&&f.focus({preventScroll:true})}
+function tryClose(){if(S.formChanged)confirmBox('Tenés cambios sin guardar. ¿Salir igual?',()=>{clearDraft();closeModal()},'Salir sin guardar');else closeModal()}
+function closeModal(){$('#layer').innerHTML='';S.formChanged=false;S.draftKey=null;if(S.dirty){S.dirty=false;render()}}
+/* borradores: si el formulario se cierra sin guardar, lo escrito se recupera al volver a abrirlo */
+function saveDraft(){if(!S.draftKey)return;const o={};document.querySelectorAll('#mf [id^="f_"]').forEach(x=>o[x.id]=x.value);try{localStorage.setItem(S.draftKey,JSON.stringify(o))}catch(e){}}
+function clearDraft(k){try{localStorage.removeItem(k||S.draftKey)}catch(e){}}
+function loadDraft(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function confirmBox(msg,yes,yesTxt='Sí, borrar'){const d=document.createElement('div');d.className='modal';d.style.zIndex=55;d.innerHTML=`<div class="card" style="max-width:420px"><p style="margin-top:0">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-n>Seguir editando</button><button class="btn danger" data-y>${esc(yesTxt)}</button></div></div>`;document.body.appendChild(d);d.addEventListener('click',async e=>{if(e.target.closest('[data-y]')){d.remove();await yes()}else if(e.target.closest('[data-n]')||e.target===d)d.remove()})}
+document.addEventListener('keydown',e=>{if(!$('#mod'))return;if(e.key==='Escape'&&!document.querySelector('.modal[style]'))tryClose();if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('#mf')?.requestSubmit()}});
+window.addEventListener('beforeunload',e=>{if($('#mod')&&S.formChanged){e.preventDefault();e.returnValue=''}});
 
 function formCli(id){
   const c=id?S.clientes[id]:{estado:'prospecto',inicio:today()};
   openForm(id?'Editar cliente':'Nuevo cliente',CLI_FIELDS,{...c,__del:id?async()=>{await del('clientes',id);go('clientes')}:null},async v=>{
     if(!v.nombre.trim()){toast('Falta el nombre de la marca');throw 0}
-    const nid=id||uid();await save('clientes',nid,{...(c||{}),...v,onboarding:c?.onboarding||{},actualizado:new Date().toISOString()});if(!id)go('clientes',nid)});
+    const norm=x=>(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/gi,'').toLowerCase();
+    const dup=arr('clientes').find(x=>x.id!==id&&norm(x.nombre)===norm(v.nombre));
+    if(dup){toast(`Ya existe un cliente llamado “${dup.nombre}”. Editá ese en lugar de crear otro.`);throw 0}
+    const nid=id||uid();await save('clientes',nid,{...(c||{}),...v,onboarding:c?.onboarding||{},actualizado:new Date().toISOString()});if(!id)go('clientes',nid)},'',id?'cli:'+id:'cli:nuevo');
 }
 const PRO_FIELDS=()=>[['nombre','Proyecto *'],['clienteId','Cliente','selcli'],['etapa','Etapa','select',ETAPAS],['responsable','Responsable','select',['',...est().socios.map(s=>s.nombre)]],['entrega','Fecha de entrega','date'],['notas','Notas','textarea']];
 function formPro(id,cliId){
   const p=id?S.proyectos[id]:{etapa:'Propuesta',clienteId:cliId||''};
   const fields=PRO_FIELDS().map(f=>f[2]==='selcli'?[f[0],f[1],'select',['',...arr('clientes').map(c=>c.id)]]:f);
-  openForm(id?'Editar proyecto':'Nuevo proyecto',fields,{...p,__del:id?()=>del('proyectos',id):null},async v=>{if(!v.nombre.trim()){toast('Falta el nombre');throw 0}await save('proyectos',id||uid(),{...p,...v})});
+  openForm(id?'Editar proyecto':'Nuevo proyecto',fields,{...p,__del:id?()=>del('proyectos',id):null},async v=>{if(!v.nombre.trim()){toast('Falta el nombre');throw 0}await save('proyectos',id||uid(),{...p,...v})},'','pro:'+(id||'nuevo'));
   const sel=$('#f_clienteId');[...sel.options].forEach(o=>o.textContent=o.value?cliName(o.value):'Elegí un cliente');
 }
 
