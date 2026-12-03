@@ -149,6 +149,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .docs{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
 .side{position:sticky;top:80px}
 .tpls{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:16px}
+.cobr{display:flex;flex-direction:column;gap:6px}.cobr-r{display:grid;grid-template-columns:minmax(0,1fr) 110px 28px;gap:6px;align-items:center}.cobr-r input{width:100%;font-size:14px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--sf);color:var(--ink);min-height:38px}
 .tgrp{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:600;margin:6px 0 2px}.tgrp+.tpl{margin-top:0}
 div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}div.f>span{font-size:12.5px;color:var(--mut)}
 .tpl{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--sf);cursor:pointer;text-align:left}
@@ -1048,6 +1049,16 @@ const MET_KPI=[['seguidores','Seguidores',1],['nuevos','Seguidores nuevos'],['al
 const MET_TXT=[['destacado','Lo que mejor funcionó'],['top','La publicación del mes'],['proximo','Lo que viene el mes que viene']];
 const numFmt=n=>Number(n).toLocaleString('es-AR',{maximumFractionDigits:1});
 function metVal(M,k){if(k==='tasa'){const a=+M.alcance,i=+M.interacciones;return a>0&&M.interacciones!==''&&M.interacciones!==undefined?i/a*100:null}const v=M[k];return v===''||v===undefined||v===null||isNaN(+v)?null:+v}
+function cobRowsAuto(cli,pre,opt={}){
+  const e=est(),items=(pre?.items||[]),rows=[],modo=opt.modo||'todo',sp=(pre?.senaPct??e.senaPct)/100;
+  items.forEach(i=>{const v=(+i.cant||1)*(+i.precio||0);
+    if(modo==='mensual'&&i.modo==='mensual')rows.push([i.concepto+(opt.periodo?' · '+opt.periodo:''),i.detalle||'',v]);
+    else if(modo==='sena'&&i.modo!=='mensual')rows.push([`Seña ${Math.round(sp*100)}% · ${i.concepto}`,i.detalle||'',Math.round(v*sp)]);
+    else if(modo==='saldo'&&i.modo!=='mensual')rows.push([`Saldo ${Math.round((1-sp)*100)}% · ${i.concepto}`,i.detalle||'',Math.round(v*(1-sp))]);
+    else if(modo==='todo')rows.push([i.concepto+(i.modo==='mensual'&&opt.periodo?' · '+opt.periodo:''),i.detalle||'',v])});
+  if(!pre&&cli&&(modo==='mensual'||modo==='todo')){const a=abonoOf(cli);if(a>0)rows.push(['Abono mensual'+(opt.periodo?' · '+opt.periodo:''),'',a])}
+  return rows;
+}
 function buildDoc(k,cli,pre,opt={}){
   const T=tplOf(k),m=marca(),e=est(),V=ctx(cli,pre,opt),B=blocks(cli,pre);
   const style=`--pri:${m.primario};--dk:${m.oscuro};--lt:${m.claro};--so:${m.suave};--ff:'${m.fuente}'`;
@@ -1057,12 +1068,7 @@ function buildDoc(k,cli,pre,opt={}){
   const foot=`${esc(e.nombre)}${e.instagram||e.email?' · '+esc(e.instagram||e.email):''}`;
   const S2=Object.fromEntries(T.secciones.map(s=>[s.id,s]));
   if(T.modo==='cobro'){
-    const items=(pre?.items||[]);let rows=[];const modo=opt.modo||'todo',sp=(pre?.senaPct??e.senaPct)/100;
-    items.forEach(i=>{const v=(+i.cant||1)*(+i.precio||0);
-      if(modo==='mensual'&&i.modo==='mensual')rows.push([i.concepto+(opt.periodo?' · '+opt.periodo:''),i.detalle,v]);
-      else if(modo==='sena'&&i.modo!=='mensual')rows.push([`Seña ${Math.round(sp*100)}% · ${i.concepto}`,i.detalle,v*sp]);
-      else if(modo==='saldo'&&i.modo!=='mensual')rows.push([`Saldo ${Math.round((1-sp)*100)}% · ${i.concepto}`,i.detalle,v*(1-sp)]);
-      else if(modo==='todo')rows.push([i.concepto+(i.modo==='mensual'&&opt.periodo?' · '+opt.periodo:''),i.detalle,v])});
+    const rows=(opt.rows||cobRowsAuto(cli,pre,opt)).filter(x=>x[0]||+x[2]).map(x=>[x[0],x[1],+x[2]||0]);
     const total=rows.reduce((s,r)=>s+r[2],0),c=cli||{};
     const num=opt.numero||(pre?.numero||'').replace(/^P-/,'C-'),fe=opt.fecha||today();
     return `<div class="doc flow" style="${style}"><div class="sheet cob" style="min-height:1120px">
@@ -1150,7 +1156,7 @@ function docArgs(k){
   if(T.nuevo)return [{...(d.nc||{})},S.presupuestos[d.npre],{}];
   const cli=S.clientes[d.cli];if(!cli)return null;
   const c={id:d.cli,...cli},ym=d.ym||ymNow(),base={modo:d.modo,periodo:d.periodo,numero:d.numero,ym};
-  if(T.modo==='cobro')return [c,S.presupuestos[d.pre],base];
+  if(T.modo==='cobro')return [c,S.presupuestos[d.pre],{...base,rows:d.cobRows||null}];
   if(T.modo==='metricas'){const hist=[];let x=ym;for(let i=0;i<6;i++){const r=x===ym?metWork():S.metricas[d.cli+'_'+x];if(r)hist.unshift({ym:x,...r});x=ymPrev(x)}
     return [c,null,{...base,met:metWork(),prev:S.metricas[d.cli+'_'+ymPrev(ym)]||{},hist}]}
   if(T.modo==='calendario')return [c,null,{...base,items:(S.calendarios[d.cli+'_'+ym]||{}).items||[]}];
@@ -1186,6 +1192,11 @@ function vDocumentos(){
      <label class="f">Qué se cobra<select id="d_modo">${[['todo','Todo el presupuesto'],['mensual','Abono mensual'],['sena','Seña de servicios únicos'],['saldo','Saldo de servicios únicos']].map(([v,l])=>`<option value="${v}" ${v===d.modo?'selected':''}>${l}</option>`).join('')}</select></label>
      <label class="f">Período<input id="d_per" value="${esc(d.periodo)}" placeholder="Enero 2027"></label>
      <label class="f">N.º de aviso<input id="d_num" value="${esc(d.numero)}" placeholder="C-001-${new Date().getFullYear()}"></label>`;
+    if(d.tpl==='cobro'&&d.cli){const cr=d.cobRows||cobRowsAuto({id:d.cli,...c},S.presupuestos[d.pre],{modo:d.modo,periodo:d.periodo});
+      panel+=`<div class="f"><b style="color:var(--ink);font-size:14px">Montos a cobrar</b><span>${d.cobRows?'Editados a mano.':'Salen del presupuesto; cambialos si hace falta.'}</span></div>
+      <div id="cobr" class="cobr">${cr.map((x,i)=>`<div class="cobr-r" data-i="${i}"><input data-ck="0" value="${esc(x[0])}" placeholder="Concepto" aria-label="Concepto"><input data-ck="2" type="number" inputmode="numeric" min="0" value="${esc(x[2]===''?'':Math.round(+x[2]||0))}" placeholder="Monto" aria-label="Monto"><button type="button" class="x" data-crm="${i}" aria-label="Quitar">×</button></div>`).join('')}</div>
+      <div class="row"><button type="button" class="btn sm ghost" id="cob_add">+ Concepto</button>${d.cobRows?'<button type="button" class="btn sm ghost" id="cob_reset">Volver a los montos del presupuesto</button>':''}</div>
+      <div class="m" id="cob_tot" style="font-size:14px;color:var(--ink)">Total: <b>${money(cr.reduce((a,x)=>a+(+x[2]||0),0))}</b></div>`}
     if(d.tpl==='cierre'&&d.cli)panel+=`<div class="f"><b style="color:var(--ink);font-size:14px">Links del kit de marca</b><span>Se guardan en la ficha de ${esc(c.nombre)}.</span></div>
      ${[['linkTipos','Tipografías (link)'],['drive','Drive de la marca (link)'],['linkEditables','Placas editables (link)']].map(([k,l])=>`<label class="f">${l}<input data-cl="${k}" type="url" placeholder="https://…" value="${esc(c[k]||'')}"></label>`).join('')}`;
     if(d.tpl==='metricas'||d.tpl==='calendario')panel+=`<label class="f">Mes<input id="d_ym" type="month" value="${esc(d.ym)}"></label>`;
@@ -1210,7 +1221,13 @@ function vDocumentos(){
 after.documentos=()=>{
   fitPv();if(S._ro)S._ro.disconnect();S._ro=new ResizeObserver(fitPv);$('#pv')&&S._ro.observe($('#pv'));
   const upd=()=>{if($('#d_cli'))S.doc.cli=$('#d_cli').value;if($('#d_pre'))S.doc.pre=$('#d_pre').value;if($('#d_modo')){S.doc.modo=$('#d_modo').value;S.doc.periodo=$('#d_per').value;S.doc.numero=$('#d_num').value}if($('#d_ym'))S.doc.ym=$('#d_ym').value||ymNow();render()};
-  $('#d_cli')?.addEventListener('change',()=>{S.doc.pre='';upd()});$('#d_pre')?.addEventListener('change',upd);$('#d_modo')?.addEventListener('change',upd);$('#d_ym')?.addEventListener('change',upd);
+  const rst=()=>{S.doc.cobRows=null};
+  $('#d_cli')?.addEventListener('change',()=>{S.doc.pre='';rst();upd()});$('#d_pre')?.addEventListener('change',()=>{rst();upd()});$('#d_modo')?.addEventListener('change',()=>{rst();upd()});
+  const cobCur=()=>S.doc.cobRows||(S.doc.cobRows=cobRowsAuto({id:S.doc.cli,...(S.clientes[S.doc.cli]||{})},S.presupuestos[S.doc.pre],{modo:S.doc.modo,periodo:S.doc.periodo}).map(x=>[...x]));
+  $('#cobr')?.addEventListener('input',e=>{const r=e.target.closest('.cobr-r');if(!r)return;const rows=cobCur();const k=+e.target.dataset.ck;rows[+r.dataset.i][k]=k===2?(e.target.value===''?'':Number(e.target.value)):e.target.value;$('#cob_tot').innerHTML='Total: <b>'+money(rows.reduce((a,x)=>a+(+x[2]||0),0))+'</b>';refreshPv()});
+  $('#cobr')?.addEventListener('click',e=>{const b=e.target.closest('[data-crm]');if(!b)return;cobCur().splice(+b.dataset.crm,1);render()});
+  $('#cob_add')?.addEventListener('click',()=>{cobCur().push(['','',''] );render();setTimeout(()=>{const x=document.querySelectorAll('#cobr [data-ck="0"]');x[x.length-1]?.focus()},0)});
+  $('#cob_reset')?.addEventListener('click',()=>{rst();render()});$('#d_ym')?.addEventListener('change',upd);
   ['#d_per','#d_num'].forEach(s=>$(s)?.addEventListener('change',upd));
   const saveNc=()=>{try{localStorage.setItem('pandito-nuevo-cliente',JSON.stringify(S.doc.nc||{}))}catch(e){}};
   $('#d_npre')?.addEventListener('change',e=>{S.doc.npre=e.target.value;const p=S.presupuestos[S.doc.npre],c=p&&S.clientes[p.clienteId];
