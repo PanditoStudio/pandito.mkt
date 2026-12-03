@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 38'%3E%3Cellipse cx='30' cy='29' rx='27' ry='7.5' fill='%23ff5a3c' opacity='.35'/%3E%3Cellipse cx='30' cy='20' rx='27' ry='7.5' fill='%23ff5a3c' opacity='.65'/%3E%3Cellipse cx='30' cy='11' rx='27' ry='7.5' fill='%23ff5a3c'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 31'%3E%3Cellipse cx='30' cy='23.9' rx='27' ry='6.75' fill='%23ff5a3c' opacity='.24'/%3E%3Cellipse cx='30' cy='15.9' rx='27' ry='6.75' fill='%23ff5a3c' opacity='.5'/%3E%3Cellipse cx='30' cy='7.9' rx='27' ry='6.75' fill='%23ff5a3c'/%3E%3C/svg%3E">
 <title>Estudio Pandito</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -23,7 +23,7 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;backgroun
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:#1a1a1a;z-index:21}
 .topin{display:flex;align-items:center;gap:20px;padding-block:12px;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:22px;letter-spacing:-.02em;color:inherit;text-decoration:none}
-.logo svg{width:34px;height:22px}
+.logo svg{width:34px;height:18px}
 .logo small{font-weight:400;font-size:12px;opacity:.6;letter-spacing:0;margin-left:2px}
 nav.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;flex:1}
 nav.tabs button{flex:none;background:none;border:0;color:#cfc8c4;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap;font-weight:500}
@@ -182,10 +182,12 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 .cover.light{background:var(--lt);color:var(--dk)}
 .cv-top{position:absolute;top:64px;left:68px;right:68px;display:flex;justify-content:space-between;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
 .cv-top span:last-child{opacity:.6}
-.cv-iso{position:absolute;left:68px;top:392px;display:block}
-.cv-main{position:absolute;left:68px;right:68px;top:470px}
+.cv-mid{position:absolute;left:68px;right:68px;top:150px;bottom:190px;display:flex;align-items:center}
+.cv-mid.r{justify-content:flex-end}
+.cv-iso{display:block;line-height:0}.cv-iso svg{display:block}
+.cv-main{max-width:390px}
 .cv-kick{font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--pri);margin:0 0 16px}
-.cover h1{font-size:50px;line-height:1.04;letter-spacing:-.03em;font-weight:700;margin:0;max-width:560px}
+.cover h1{font-size:48px;line-height:1.05;letter-spacing:-.03em;font-weight:700;margin:0}
 .cover.dark h1{color:#fff}.cover.light h1{color:var(--dk)}
 .cover h1 em{font-style:normal;color:var(--pri);display:block}
 .cv-meta{position:absolute;left:68px;right:68px;bottom:64px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;font-size:12.5px;line-height:1.7}
@@ -193,9 +195,6 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 .cv-meta dt{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.55;margin:0}
 .cv-meta dd{margin:0;font-weight:500}
 .cv-meta .sig{opacity:.6;text-align:right}
-.cv-art{position:absolute;pointer-events:none;line-height:0}.cv-art svg{display:block}
-.cover.dark .cv-art{left:374px;top:410px}
-.cover.light .cv-art{left:364px;top:0}
 .cv-rule{position:absolute;left:68px;right:68px;bottom:150px;height:1px;background:currentColor;opacity:.16}
 /* páginas interiores */
 .d-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);padding-bottom:16px;border-bottom:1px solid var(--ln);margin-bottom:46px}
@@ -399,7 +398,7 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 
 </head><body>
 <header class="top"><div class="wrap topin">
-  <a class="logo" href="#inicio" aria-label="pandito, inicio"><svg viewBox="0 0 60 38" aria-hidden="true"><ellipse cx="30" cy="29" rx="27" ry="7.5" fill="#ff5a3c" opacity=".35"/><ellipse cx="30" cy="20" rx="27" ry="7.5" fill="#ff5a3c" opacity=".65"/><ellipse cx="30" cy="11" rx="27" ry="7.5" fill="#ff5a3c"/></svg>pandito<small>estudio</small></a>
+  <a class="logo" href="#inicio" aria-label="pandito, inicio"><svg viewBox="0 0 60 31" aria-hidden="true"><ellipse cx="30" cy="23.9" rx="27" ry="6.75" fill="#ff5a3c" opacity=".24"/><ellipse cx="30" cy="15.9" rx="27" ry="6.75" fill="#ff5a3c" opacity=".5"/><ellipse cx="30" cy="7.9" rx="27" ry="6.75" fill="#ff5a3c"/></svg>pandito<small>estudio</small></a>
   <nav class="tabs" id="tabs"></nav>
   <span class="who" id="who"></span>
 </div></header>
@@ -421,7 +420,7 @@ const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
 const toast=m=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
-const MARK=c=>`<svg viewBox="0 0 60 38" aria-hidden="true"><ellipse cx="30" cy="29" rx="27" ry="7.5" fill="${c}" opacity=".35"/><ellipse cx="30" cy="20" rx="27" ry="7.5" fill="${c}" opacity=".65"/><ellipse cx="30" cy="11" rx="27" ry="7.5" fill="${c}"/></svg>`;
+const MARK=c=>`<svg viewBox="0 0 60 31" aria-hidden="true"><ellipse cx="30" cy="23.9" rx="27" ry="6.75" fill="${c}" opacity=".24"/><ellipse cx="30" cy="15.9" rx="27" ry="6.75" fill="${c}" opacity=".5"/><ellipse cx="30" cy="7.9" rx="27" ry="6.75" fill="${c}"/></svg>`;
 
 /* ================= constantes del estudio ================= */
 const ESTADOS_CLI=['prospecto','activo','pausado','cerrado'];
@@ -1026,20 +1025,18 @@ function md(txt,V,B){
     if(list.length)flush();para.push(t)});
   flush();return out.join('');
 }
-function ISO(c,w){return MARK(c).replace('<svg ',`<svg width="${w}" height="${Math.round(w*38/60)}" `)}
+const tint=(c,a)=>{const h=(c||'').replace('#','');if(!/^[0-9a-f]{6}$/i.test(h))return c;return '#'+[0,2,4].map(i=>Math.round(255-(255-parseInt(h.slice(i,i+2),16))*a).toString(16).padStart(2,'0')).join('')};
+/* isotipo con capas sólidas (como el archivo de la marca): se ve igual sobre fondo claro u oscuro */
+function ISO(c,w,solid){const sv=solid?`<svg viewBox="0 0 60 31" aria-hidden="true"><ellipse cx="30" cy="23.9" rx="27" ry="6.75" fill="${tint(c,.24)}"/><ellipse cx="30" cy="15.9" rx="27" ry="6.75" fill="${tint(c,.5)}" opacity=".92"/><ellipse cx="30" cy="7.9" rx="27" ry="6.75" fill="${c}"/></svg>`:MARK(c);return sv.replace('<svg ',`<svg width="${w}" height="${Math.round(w*31/60)}" `)}
 function logoHtml(color,w=30){const m=marca();return m.logoId?`<div class="d-logo"><img data-blob="${esc(m.logoId)}" alt="${esc(est().nombre)}"></div>`:`<div class="d-logo">${ISO(color,w)}<span>${esc(est().nombre)}</span></div>`}
 const pad2=n=>String(n).padStart(2,'0');
-function coverArt(v,c){
-  if(v==='dark')return `<div class="cv-art"><svg width="560" height="560" viewBox="0 0 560 560" aria-hidden="true"><circle cx="280" cy="280" r="279" fill="none" stroke="${c}" stroke-width="1" opacity=".55"/><circle cx="280" cy="280" r="200" fill="none" stroke="${c}" stroke-width="1" opacity=".35"/><circle cx="280" cy="280" r="120" fill="${c}"/></svg></div>`;
-  return `<div class="cv-art"><svg width="520" height="400" viewBox="0 0 520 400" aria-hidden="true"><ellipse cx="260" cy="210" rx="250" ry="70" fill="${c}" opacity=".18"/><ellipse cx="260" cy="130" rx="250" ry="70" fill="${c}" opacity=".32"/><ellipse cx="260" cy="50" rx="250" ry="70" fill="${c}" opacity=".55"/></svg></div>`;
-}
 function coverHtml(k,T,cli,opt,meta){
   const m=marca(),e=est(),v=COVER[k]||'dark',yr=(opt.fecha||today()).slice(0,4);
   const nm=cli?.nombre||'';
-  return `<div class="sheet cover ${v}">${coverArt(v,m.primario)}
+  return `<div class="sheet cover ${v}">
    <div class="cv-top"><span>${esc(e.nombre)} · estudio creativo</span><span>${esc(e.ciudad||'')} ${yr}</span></div>
-   <span class="cv-iso">${ISO(m.primario,84)}</span>
-   <div class="cv-main"><p class="cv-kick">${esc(opt.kick||'Para '+(nm||'tu marca'))}</p><h1>${esc(T.nombre)}${opt.em||nm?`<em>${esc(opt.em||nm)}</em>`:''}</h1></div>
+   <div class="cv-mid r"><span class="cv-iso">${ISO(m.primario,250,true)}</span></div>
+   <div class="cv-mid"><div class="cv-main"><p class="cv-kick">${esc(opt.kick||'Para '+(nm||'tu marca'))}</p><h1>${esc(T.nombre)}${opt.em||nm?`<em>${esc(opt.em||nm)}</em>`:''}</h1></div></div>
    <div class="cv-rule"></div>
    <div class="cv-meta"><dl>${meta.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><span class="sig">${esc(e.instagram||e.email||'')}</span></div></div>`;
 }
