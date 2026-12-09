@@ -145,6 +145,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .mfoot{position:sticky;bottom:-22px;background:var(--sf);margin:18px -22px -22px;padding:14px 22px;border-top:1px solid var(--line);z-index:2}
 .srch{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}.srch input,.srch select{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;background:var(--sf);color:var(--ink);min-height:44px}.srch input,.srch select{flex:1;min-width:160px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1a1a1a;color:#fff;padding:10px 18px;border-radius:999px;z-index:60;font-size:14px}
+.newv{position:fixed;right:20px;top:84px;z-index:70;background:#1a1a1a;color:#fff;padding:10px 12px 10px 18px;border-radius:14px;font-size:14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18)}.newv button{background:var(--brand);color:#fff;border:0;border-radius:999px;padding:7px 14px;font:inherit;font-weight:600;cursor:pointer}
 .note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:16px}
 .items .it{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) 120px 70px 130px 36px;gap:8px;align-items:end;margin-bottom:8px}
 .items .it input,.items .it select{width:100%;font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--sf)}
@@ -401,6 +402,7 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 .cc-pz h5{margin:0 0 8px;font-size:16px;color:var(--dk);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cc-pz h5 span{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);border:1px solid var(--ln);border-radius:999px;padding:1px 9px}
 .cc-pz p{margin:0;font-size:12.5px;line-height:1.6;color:var(--tx);white-space:pre-line}
+.cc-pz .cc-cl{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dk);margin-right:4px}
 .cc-it{display:grid;grid-template-columns:70px 1fr;gap:18px;padding:16px 0;border-bottom:1px solid var(--ln);break-inside:avoid}
 .cc-it .dt{font-size:11px;color:var(--mu);line-height:1.3}
 .cc-it .dt b{display:block;font-size:26px;letter-spacing:-.03em;color:var(--dk);line-height:1}
@@ -432,6 +434,10 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+const APP_V='2026-12-09-2';
+(()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
+  if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
+  setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
 const toast=m=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
 const MARK=c=>`<svg viewBox="0 0 60 31" aria-hidden="true"><ellipse cx="30" cy="23.9" rx="27" ry="6.75" fill="${c}" opacity=".24"/><ellipse cx="30" cy="15.9" rx="27" ry="6.75" fill="${c}" opacity=".5"/><ellipse cx="30" cy="7.9" rx="27" ry="6.75" fill="${c}"/></svg>`;
 
@@ -801,6 +807,22 @@ function ccGcal(it,cli){const t=ccTimes(it);const q=new URLSearchParams({action:
 const EJES=['Posicionamiento','Contenido informativo','Clientes nuevos'];
 const ccStep=x=>{const it=x?.items||[];if(!it.length)return 'sin armar';const nN=it.filter(i=>i.np).length,nD=it.filter(i=>(i.imgs||[]).length).length;
   if(x.enviado)return 'enviado al cliente '+fShort(x.enviado);if(nD)return `${nD}/${it.length} con diseño`;if(nN)return `${nN}/${it.length} en Notion`;return `${it.length} ${it.length===1?'pieza':'piezas'} · falta pasar a Notion`};
+// Tarjetas internas del equipo (links de Drive, calendario): no son piezas para el cliente
+const ccEquipo=r=>!r.tipo&&!r.copy&&!r.fecha&&!r.placas;
+const ccCall=async body=>{const {data,error}=await S.sb.functions.invoke('notion-contenido',{body});if(error||!data||data.error)throw error||data;return data};
+async function ccTraer(cliId,ym,rows){
+  const cli=S.clientes[cliId]||{};
+  const data=await ccCall({items:{ds:String(cli.notion||'').trim(),ym,guardar:`calendarios/${cliId}/${ym}`}});if(!Array.isArray(data.items))throw data;
+  const k2=r=>(r.nombre||'').trim().toLowerCase()+'|'+(r.fecha||'');let nuevos=0,dis=0,sinLeer=0;
+  data.items.forEach(n=>{let it=rows.find(r=>r.np&&r.np.replace(/-/g,'')===n.np.replace(/-/g,''))||rows.find(r=>!r.np&&k2(r)===k2(n));
+    if(!it){if(ccEquipo(n))return;it={placas:''};rows.push(it);nuevos++}
+    Object.assign(it,{np:n.np,fecha:n.fecha||it.fecha||'',hora:n.hora||'',tipo:n.tipo||it.tipo||'',eje:n.eje||it.eje||'',nombre:n.nombre||it.nombre||'',copy:n.copy||it.copy||'',estado:n.estado||'',imgs:n.imgs||[]});
+    if((n.imgs||[]).length)dis++;else if(n.nArchivos)sinLeer++});
+  for(let i=rows.length-1;i>=0;i--)if(rows[i].np&&ccEquipo(rows[i]))rows.splice(i,1);
+  rows.sort((a,c)=>((a.fecha||'9')+(a.hora||'')).localeCompare((c.fecha||'9')+(c.hora||'')));
+  const n=rows.length;
+  return `${dis} de ${n} piezas con gráfica${nuevos?` · ${nuevos} nuevas desde Notion`:''}${sinLeer?` · ${sinLeer} con carpeta que no se pudo leer (tiene que estar compartida con el enlace)`:''}`;
+}
 function formCal(cliId,ym){
   const cli={id:cliId,...(S.clientes[cliId]||{})};if(!cli.nombre)return;
   const key=()=>cliId+'_'+ym;
@@ -833,7 +855,7 @@ function formCal(cliId,ym){
   $('#cc_rows').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const r=rows[+b.dataset.rm];const go_=()=>{rows.splice(+b.dataset.rm,1);S.formChanged=true;draw()};if(r.np)confirmBox('Esta pieza ya está en Notion. La saco del calendario, pero la tarjeta de Notion queda (borrala allá si no va). ¿Seguir?',go_,'Sí, sacar');else go_()});
   $('#cc_add').addEventListener('click',()=>{const last=rows.at(-1);rows.push({fecha:last?.fecha||`${ym}-01`,hora:'',tipo:'',eje:'',nombre:'',placas:'',copy:''});S.formChanged=true;draw();$('#cc_rows .ccr:last-child [data-k=nombre]')?.focus()});
   $('#cc_m').addEventListener('change',async e=>{const nv=e.target.value;if(!nv)return;if(S.formChanged)try{await persist(true)}catch(err){return}formCal(cliId,nv)});
-  const call=async body=>{const {data,error}=await S.sb.functions.invoke('notion-contenido',{body});if(error||!data||data.error)throw error||data;return data};
+  const call=ccCall;
   $('#cc_up')?.addEventListener('click',async e=>{const b=e.target;const n=pend();
     if(!n){toast(rows.length?'Todas las piezas ya están en Notion. Los cambios de ahora en más, hacelos en Notion.':'Cargá al menos una pieza');return}
     confirmBox(`Se van a crear ${n} ${n===1?'tarjeta':'tarjetas'} en el planificador de ${cli.nombre} (${MES[+ym.slice(5)-1]}). Las piezas que ya están en Notion no se tocan.`,async()=>{
@@ -846,15 +868,7 @@ function formCal(cliId,ym){
       catch(err){const d=err?.detail||err;toast(d?.status===404||d?.code==='object_not_found'?'La integración de Notion no tiene acceso a ese planificador':d?.status===403||d?.code==='restricted_resource'?'La integración de Notion no tiene permiso para crear tarjetas':'No se pudo pasar a Notion')}
       b.disabled=false;b.textContent='Pasar a Notion'},'Sí, pasar a Notion')});
   $('#cc_nt')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;b.textContent='Trayendo diseños…';
-    try{const data=await call({items:{ds:cli.notion.trim(),ym,guardar:`calendarios/${cliId}/${ym}`}});if(!Array.isArray(data.items))throw data;
-      const k2=r=>(r.nombre||'').trim().toLowerCase()+'|'+(r.fecha||'');let nuevos=0,dis=0,sinLeer=0;
-      data.items.forEach(n=>{let it=rows.find(r=>r.np&&r.np.replace(/-/g,'')===n.np.replace(/-/g,''))||rows.find(r=>!r.np&&k2(r)===k2(n));
-        if(!it){it={placas:''};rows.push(it);nuevos++}
-        Object.assign(it,{np:n.np,fecha:n.fecha||it.fecha||'',hora:n.hora||'',tipo:n.tipo||it.tipo||'',eje:n.eje||it.eje||'',nombre:n.nombre||it.nombre||'',copy:n.copy||it.copy||'',estado:n.estado||'',imgs:n.imgs||[]});
-        if((n.imgs||[]).length)dis++;else if(n.nArchivos)sinLeer++});
-      rows.sort((a,c)=>((a.fecha||'9')+(a.hora||'')).localeCompare((c.fecha||'9')+(c.hora||'')));
-      draw();await persist(true);
-      toast(`${dis} de ${data.items.length} piezas con diseño${nuevos?` · ${nuevos} nuevas desde Notion`:''}${sinLeer?` · ${sinLeer} con archivo que no se pudo leer (si es una carpeta de Drive, tiene que estar compartida con el enlace)`:''}`)}
+    try{const msg=await ccTraer(cliId,ym,rows);draw();await persist(true);toast(msg)}
     catch(err){toast('No se pudo leer Notion. Revisá el ID del planificador.')}
     b.disabled=false;b.textContent='Traer diseños de Notion'});
   $('#cc_save').addEventListener('click',async e=>{e.target.disabled=true;try{await persist()}catch(err){}e.target.disabled=false});
@@ -1138,7 +1152,7 @@ function buildDoc(k,cli,pre,opt={}){
     return `<div class="doc" style="${style}">${coverHtml(k,T,cli,{...opt,kick:'Reporte mensual · '+(nm||''),em:MES[+ym.slice(5)-1].replace(/^./,x=>x.toUpperCase())+' '+ym.slice(0,4)},[['Marca',nm],['Período',MES[+ym.slice(5)-1]+' '+ym.slice(0,4)],['Emitido',fShort(today())]])}${p2}${p3}${S2.gracias?closeHtml(S2.gracias,V,B,hd):''}</div>`;
   }
   if(T.modo==='calendario'){
-    const ym=opt.ym||ymNow(),[y,mo]=ym.split('-').map(Number),items=(opt.items||[]).slice().sort((a,b)=>((a.fecha||'9')+(a.hora||'')).localeCompare((b.fecha||'9')+(b.hora||'')));
+    const ym=opt.ym||ymNow(),[y,mo]=ym.split('-').map(Number),items=(opt.items||[]).filter(i=>!ccEquipo(i)).sort((a,b)=>((a.fecha||'9')+(a.hora||'')).localeCompare((b.fecha||'9')+(b.hora||'')));
     const first=new Date(y,mo-1,1),off=(first.getDay()+6)%7,dim=new Date(y,mo,0).getDate(),cells=Math.ceil((off+dim)/7)*7;
     const by={};items.forEach(i=>{if(i.fecha)(by[i.fecha]=by[i.fecha]||[]).push(i)});
     const tcls=t=>/reel/i.test(t||'')?' t1':/story/i.test(t||'')?' t2':'';
@@ -1146,7 +1160,7 @@ function buildDoc(k,cli,pre,opt={}){
       grid+=`<div class="c"><span class="n">${d}</span>${its.slice(0,3).map(x=>`<span class="cc-chip${tcls(x.tipo)}">${x.tipo?`<b>${esc(x.tipo)}</b>`:''}${esc((x.nombre||'').slice(0,38))}</span>`).join('')}${its.length>3?`<span class="cc-chip t2">+${its.length-3} más</span>`:''}</div>`}
     const mesL=MES[mo-1]+' '+y;
     const p1=`<div class="sheet">${head}<div class="cc-head"><div><div class="d-kick">Para ${esc(nm||'tu marca')}</div><h1>Calendario de contenido<em>${esc(mesL)}</em></h1></div><p>${items.length} ${items.length===1?'pieza':'piezas'}<br>${esc(e.nombre)} · ${fShort(today())}</p></div><div class="cc-grid">${['lun','mar','mié','jue','vie','sáb','dom'].map(x=>`<div class="h">${x}</div>`).join('')}${grid}</div>${S2.nota?`<div class="d-body" style="margin-top:22px"><p><strong>${hd(S2.nota.titulo)}.</strong> ${hd(S2.nota.cuerpo)}</p></div>`:''}<span class="d-foot">${foot}</span><span class="d-num">01</span></div>`;
-    const it=x=>{const[,mm,dd]=(x.fecha||'--').split('-');const im=x.imgs||[];return `<div class="cc-pz"><div class="cc-img">${im.length?`<img data-blob="${esc(im[0])}" alt="">${im.length>1?`<span>+${im.length-1} ${im.length===2?'placa':'placas'}</span>`:''}`:'<i>Diseño en proceso</i>'}</div><div><div class="dt">${x.fecha?`${DIAS[new Date(x.fecha+'T12:00').getDay()]} ${+dd} de ${MES[+mm-1]}${x.hora?' · '+esc(x.hora)+' h':''}`:'Sin fecha'}</div><h5>${esc(x.nombre||'Sin título')}${x.tipo?`<span>${esc(x.tipo)}</span>`:''}</h5>${x.copy?`<p>${esc(x.copy.length>700?x.copy.slice(0,700)+'…':x.copy)}</p>`:''}</div></div>`};
+    const it=x=>{const[,mm,dd]=(x.fecha||'--').split('-');const im=x.imgs||[];return `<div class="cc-pz"><div class="cc-img">${im.length?`<img data-blob="${esc(im[0])}" alt="">${im.length>1?`<span>+${im.length-1} ${im.length===2?'placa':'placas'}</span>`:''}`:'<i>Diseño en proceso</i>'}</div><div><div class="dt">${x.fecha?`${DIAS[new Date(x.fecha+'T12:00').getDay()]} ${+dd} de ${MES[+mm-1]}${x.hora?' · '+esc(x.hora)+' h':''}`:'Sin fecha'}</div><h5>${esc(x.nombre||'Sin título')}${x.tipo?`<span>${esc(x.tipo)}</span>`:''}</h5>${x.copy?`<p><b class="cc-cl">Copy:</b> ${esc(x.copy.length>700?x.copy.slice(0,700)+'…':x.copy)}</p>`:''}</div></div>`};
     const pages=[];for(let i=0;i<items.length;i+=3)pages.push(items.slice(i,i+3));
     const lp=pages.map((g,i)=>pageHtml({head,kick:i?'Qué vamos a publicar':'',title:i?'':'Qué vamos a publicar',num:i+2,big:false,foot,body:`<div class="cc-list">${g.map(it).join('')}</div>`})).join('');
     return `<div class="doc" style="${style}">${p1}${lp}</div>`;
@@ -1246,7 +1260,7 @@ function vDocumentos(){
       panel+=`<div class="fg" style="grid-template-columns:1fr 1fr">${MET_NUM.map(([k,l])=>`<label class="f">${l}<input data-mt="${k}" type="number" inputmode="decimal" min="0" value="${esc(M[k]??'')}"></label>`).join('')}</div>
       ${MET_TXT.map(([k,l])=>`<label class="f">${l}<textarea data-mt="${k}" style="min-height:70px">${esc(M[k]||'')}</textarea></label>`).join('')}
       <button type="button" class="btn" id="mt_save">${S.metricas[metKey()]?'Guardar cambios':'Guardar métricas del mes'}</button>`}
-    if(d.tpl==='calendario'&&d.cli){const cc=S.calendarios[d.cli+'_'+d.ym];panel+=`<p class="m" style="margin:0;color:var(--mut);font-size:13px">${cc?.items?.length?`${cc.items.length} piezas cargadas.`:'Todavía no hay piezas para este mes.'}</p><button type="button" class="btn" data-ccal="${esc(d.cli)}" data-ym="${esc(d.ym)}">Editar calendario</button>`}
+    if(d.tpl==='calendario'&&d.cli){const cc=S.calendarios[d.cli+'_'+d.ym];panel+=`<p class="m" style="margin:0;color:var(--mut);font-size:13px">${(()=>{const its=(cc?.items||[]).filter(i=>!ccEquipo(i));const g=its.filter(i=>(i.imgs||[]).length).length;return its.length?`${its.length} piezas · ${g} con gráfica.`:'Todavía no hay piezas para este mes.'})()}</p>${c.notion?`<button type="button" class="btn" id="cc_docnt">Traer gráficas de Notion</button>`:''}<button type="button" class="btn ghost" data-ccal="${esc(d.cli)}" data-ym="${esc(d.ym)}">Editar calendario</button>`}
   }
   const ready=nuevo||!!d.cli;
   return `<h1>Documentos</h1><p class="sub">Los documentos de onboarding son para clientes nuevos: completá sus datos acá y descargalos. El aviso de cobro, el cierre de etapa, el reporte de métricas y el calendario son para las marcas que ya trabajan con pandito.</p>
@@ -1278,6 +1292,10 @@ after.documentos=()=>{
   $('#nc_clear')?.addEventListener('click',()=>{S.doc.nc={};S.doc.npre='';saveNc();render()});
   document.querySelectorAll('[data-cl]').forEach(i=>i.addEventListener('change',async()=>{const id=S.doc.cli,c=S.clientes[id];if(!c)return;const v=i.value.trim();if(v&&!safeUrl(v)){toast('El link tiene que empezar con https://');return}try{await save('clientes',id,{...c,[i.dataset.cl]:v});toast('Link guardado en la ficha')}catch(e){}}));
   document.querySelectorAll('[data-mt]').forEach(i=>i.addEventListener('input',()=>{const M=metWork();M[i.dataset.mt]=i.type==='number'?(i.value===''?'':Number(i.value)):i.value;S.doc.metDirty=true;refreshPv()}));
+  $('#cc_docnt')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;b.textContent='Trayendo gráficas…';const cliId=S.doc.cli,ym=S.doc.ym||ymNow(),k=cliId+'_'+ym;
+    try{const cur=S.calendarios[k]||{};const rows=JSON.parse(JSON.stringify(cur.items||[]));const msg=await ccTraer(cliId,ym,rows);
+      await save('calendarios',k,{...cur,cli:cliId,ym,items:rows,at:new Date().toISOString()});toast(msg)}
+    catch(err){toast('No se pudo leer Notion. Revisá el ID del planificador.');b.disabled=false;b.textContent='Traer gráficas de Notion'}});
   $('#mt_save')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;const k=metKey();try{await save('metricas',k,{cli:S.doc.cli,ym:S.doc.ym||ymNow(),...metWork(),at:new Date().toISOString()});S.doc.metDirty=false;toast('Métricas guardadas')}catch(err){b.disabled=false}});
   $('#dl')?.addEventListener('click',downloadPdf);
   $('#dlc')?.addEventListener('change',()=>{S.doc.sel=[...document.querySelectorAll('#dlc input:checked')].map(x=>x.value);const b=$('#dl');if(b){b.textContent=dlLabel();b.disabled=!S.doc.sel.length||(!isNuevo(S.doc.tpl)&&!S.doc.cli)}});
