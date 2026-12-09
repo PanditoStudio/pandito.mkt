@@ -847,14 +847,14 @@ function formCal(cliId,ym){
       b.disabled=false;b.textContent='Pasar a Notion'},'Sí, pasar a Notion')});
   $('#cc_nt')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;b.textContent='Trayendo diseños…';
     try{const data=await call({items:{ds:cli.notion.trim(),ym,guardar:`calendarios/${cliId}/${ym}`}});if(!Array.isArray(data.items))throw data;
-      const k2=r=>(r.nombre||'').trim().toLowerCase()+'|'+(r.fecha||'');let nuevos=0,dis=0;
+      const k2=r=>(r.nombre||'').trim().toLowerCase()+'|'+(r.fecha||'');let nuevos=0,dis=0,sinLeer=0;
       data.items.forEach(n=>{let it=rows.find(r=>r.np&&r.np.replace(/-/g,'')===n.np.replace(/-/g,''))||rows.find(r=>!r.np&&k2(r)===k2(n));
         if(!it){it={placas:''};rows.push(it);nuevos++}
         Object.assign(it,{np:n.np,fecha:n.fecha||it.fecha||'',hora:n.hora||'',tipo:n.tipo||it.tipo||'',eje:n.eje||it.eje||'',nombre:n.nombre||it.nombre||'',copy:n.copy||it.copy||'',estado:n.estado||'',imgs:n.imgs||[]});
-        if((n.imgs||[]).length)dis++});
+        if((n.imgs||[]).length)dis++;else if(n.nArchivos)sinLeer++});
       rows.sort((a,c)=>((a.fecha||'9')+(a.hora||'')).localeCompare((c.fecha||'9')+(c.hora||'')));
       draw();await persist(true);
-      toast(`${dis} de ${data.items.length} piezas con diseño${nuevos?` · ${nuevos} nuevas desde Notion`:''}`)}
+      toast(`${dis} de ${data.items.length} piezas con diseño${nuevos?` · ${nuevos} nuevas desde Notion`:''}${sinLeer?` · ${sinLeer} con archivo que no se pudo leer (si es una carpeta de Drive, tiene que estar compartida con el enlace)`:''}`)}
     catch(err){toast('No se pudo leer Notion. Revisá el ID del planificador.')}
     b.disabled=false;b.textContent='Traer diseños de Notion'});
   $('#cc_save').addEventListener('click',async e=>{e.target.disabled=true;try{await persist()}catch(err){}e.target.disabled=false});
