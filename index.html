@@ -402,6 +402,7 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 .cc-pz h5{margin:0 0 8px;font-size:16px;color:var(--dk);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cc-pz h5 span{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);border:1px solid var(--ln);border-radius:999px;padding:1px 9px}
 .cc-pz p{margin:0;font-size:12.5px;line-height:1.6;color:var(--tx);white-space:pre-line}
+.cc-pz .cc-lk{display:inline-block;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--pri);text-decoration:underline;text-underline-offset:3px}
 .cc-pz .cc-cl{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dk);margin-right:4px}
 .cc-it{display:grid;grid-template-columns:70px 1fr;gap:18px;padding:16px 0;border-bottom:1px solid var(--ln);break-inside:avoid}
 .cc-it .dt{font-size:11px;color:var(--mu);line-height:1.3}
@@ -434,7 +435,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-09-2';
+const APP_V='2026-12-09-3';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -816,7 +817,7 @@ async function ccTraer(cliId,ym,rows){
   const k2=r=>(r.nombre||'').trim().toLowerCase()+'|'+(r.fecha||'');let nuevos=0,dis=0,sinLeer=0;
   data.items.forEach(n=>{let it=rows.find(r=>r.np&&r.np.replace(/-/g,'')===n.np.replace(/-/g,''))||rows.find(r=>!r.np&&k2(r)===k2(n));
     if(!it){if(ccEquipo(n))return;it={placas:''};rows.push(it);nuevos++}
-    Object.assign(it,{np:n.np,fecha:n.fecha||it.fecha||'',hora:n.hora||'',tipo:n.tipo||it.tipo||'',eje:n.eje||it.eje||'',nombre:n.nombre||it.nombre||'',copy:n.copy||it.copy||'',estado:n.estado||'',imgs:n.imgs||[]});
+    Object.assign(it,{np:n.np,fecha:n.fecha||it.fecha||'',hora:n.hora||'',tipo:n.tipo||it.tipo||'',eje:n.eje||it.eje||'',nombre:n.nombre||it.nombre||'',copy:n.copy||it.copy||'',estado:n.estado||'',imgs:n.imgs||[],link:n.link||''});
     if((n.imgs||[]).length)dis++;else if(n.nArchivos)sinLeer++});
   for(let i=rows.length-1;i>=0;i--)if(rows[i].np&&ccEquipo(rows[i]))rows.splice(i,1);
   rows.sort((a,c)=>((a.fecha||'9')+(a.hora||'')).localeCompare((c.fecha||'9')+(c.hora||'')));
@@ -828,7 +829,7 @@ function formCal(cliId,ym){
   const key=()=>cliId+'_'+ym;
   let rows=JSON.parse(JSON.stringify((S.calendarios[key()]||{}).items||[]));
   const nUrl=np=>'https://www.notion.so/'+String(np).replace(/-/g,'');
-  const actHtml=(r,i)=>`${r.estado?`<span class="pill" title="Estado en Notion">${esc(r.estado)}</span>`:''}${r.np?`<a class="btn sm ghost" href="${esc(nUrl(r.np))}" target="_blank" rel="noopener" title="Abrir la tarjeta en Notion">Notion</a>`:''}${r.fecha?`<a class="btn sm ghost" href="${esc(ccGcal(r,cli))}" target="_blank" rel="noopener" title="Invitar al cliente a esta publicación en Google Calendar">Google Calendar</a>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Quitar pieza">×</button>`;
+  const actHtml=(r,i)=>`${r.estado?`<span class="pill" title="Estado en Notion">${esc(r.estado)}</span>`:''}${safeUrl(r.link||'')?`<a class="btn sm ghost" href="${esc(r.link)}" target="_blank" rel="noopener" title="Abrir la carpeta de Drive con la pieza">Drive</a>`:''}${r.np?`<a class="btn sm ghost" href="${esc(nUrl(r.np))}" target="_blank" rel="noopener" title="Abrir la tarjeta en Notion">Notion</a>`:''}${r.fecha?`<a class="btn sm ghost" href="${esc(ccGcal(r,cli))}" target="_blank" rel="noopener" title="Invitar al cliente a esta publicación en Google Calendar">Google Calendar</a>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Quitar pieza">×</button>`;
   const rowHtml=(r,i)=>`<div class="ccr" data-i="${i}">
    <div class="ccr-1"><input type="date" data-k="fecha" value="${esc(r.fecha||'')}" aria-label="Fecha"><input type="time" data-k="hora" value="${esc(r.hora||'')}" aria-label="Hora"><select data-k="tipo" aria-label="Tipo">${['',...TIPOS_PIEZA,...(r.tipo&&!TIPOS_PIEZA.includes(r.tipo)?[r.tipo]:[])].map(t=>`<option value="${esc(t)}" ${t===(r.tipo||'')?'selected':''}>${esc(t||'Tipo')}</option>`).join('')}</select><input data-k="eje" list="cc_ejes" value="${esc(r.eje||'')}" placeholder="Eje de contenido" aria-label="Eje de contenido"><input data-k="nombre" value="${esc(r.nombre||'')}" placeholder="Título de la pieza" aria-label="Título"><span class="ccr-a">${actHtml(r,i)}</span></div>
    <div class="ccr-2"><label>Textos de las placas<textarea data-k="placas" placeholder="Slide 1: …&#10;Slide 2: …">${esc(r.placas||'')}</textarea></label><label>Caption (copy del posteo)<textarea data-k="copy" placeholder="Texto que acompaña la publicación">${esc(r.copy||'')}</textarea></label></div>
@@ -848,7 +849,7 @@ function formCal(cliId,ym){
    <div class="row between mfoot"><span class="row"><button type="button" class="btn" id="cc_pdf">PDF para el cliente</button><button type="button" class="btn ghost" id="cc_ics" title="El cliente lo importa en Google Calendar › Configuración › Importar">Archivo para Google Calendar</button></span><span class="row"><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn pri" id="cc_save">Guardar</button></span></div>`);
   $('#mod .card').classList.add('wide');
   draw();
-  const clean=r=>{const o={fecha:r.fecha||'',hora:r.hora||'',tipo:r.tipo||'',eje:r.eje||'',nombre:r.nombre||'',placas:r.placas||'',copy:r.copy||''};['np','placasEnv','estado'].forEach(k=>{if(r[k])o[k]=r[k]});if((r.imgs||[]).length)o.imgs=r.imgs;return o};
+  const clean=r=>{const o={fecha:r.fecha||'',hora:r.hora||'',tipo:r.tipo||'',eje:r.eje||'',nombre:r.nombre||'',placas:r.placas||'',copy:r.copy||''};['np','placasEnv','estado','link'].forEach(k=>{if(r[k])o[k]=r[k]});if((r.imgs||[]).length)o.imgs=r.imgs;return o};
   const persist=async(quiet)=>{const cur=S.calendarios[key()]||{};const env=$('#cc_env').checked;const data={...cur,cli:cliId,ym,items:rows.map(clean),enviado:env?(cur.enviado||today()):'',at:new Date().toISOString()};
     await save('calendarios',key(),data);S.formChanged=false;if(!quiet)toast('Calendario guardado')};
   $('#cc_rows').addEventListener('input',e=>{const r=e.target.closest('.ccr');if(!r||!e.target.dataset.k)return;const it=rows[+r.dataset.i];it[e.target.dataset.k]=e.target.value;if(/fecha|hora|tipo|nombre/.test(e.target.dataset.k)){const a=r.querySelector('.ccr-a');if(a)a.innerHTML=actHtml(it,+r.dataset.i)}});
@@ -1160,7 +1161,7 @@ function buildDoc(k,cli,pre,opt={}){
       grid+=`<div class="c"><span class="n">${d}</span>${its.slice(0,3).map(x=>`<span class="cc-chip${tcls(x.tipo)}">${x.tipo?`<b>${esc(x.tipo)}</b>`:''}${esc((x.nombre||'').slice(0,38))}</span>`).join('')}${its.length>3?`<span class="cc-chip t2">+${its.length-3} más</span>`:''}</div>`}
     const mesL=MES[mo-1]+' '+y;
     const p1=`<div class="sheet">${head}<div class="cc-head"><div><div class="d-kick">Para ${esc(nm||'tu marca')}</div><h1>Calendario de contenido<em>${esc(mesL)}</em></h1></div><p>${items.length} ${items.length===1?'pieza':'piezas'}<br>${esc(e.nombre)} · ${fShort(today())}</p></div><div class="cc-grid">${['lun','mar','mié','jue','vie','sáb','dom'].map(x=>`<div class="h">${x}</div>`).join('')}${grid}</div>${S2.nota?`<div class="d-body" style="margin-top:22px"><p><strong>${hd(S2.nota.titulo)}.</strong> ${hd(S2.nota.cuerpo)}</p></div>`:''}<span class="d-foot">${foot}</span><span class="d-num">01</span></div>`;
-    const it=x=>{const[,mm,dd]=(x.fecha||'--').split('-');const im=x.imgs||[];return `<div class="cc-pz"><div class="cc-img">${im.length?`<img data-blob="${esc(im[0])}" alt="">${im.length>1?`<span>+${im.length-1} ${im.length===2?'placa':'placas'}</span>`:''}`:'<i>Diseño en proceso</i>'}</div><div><div class="dt">${x.fecha?`${DIAS[new Date(x.fecha+'T12:00').getDay()]} ${+dd} de ${MES[+mm-1]}${x.hora?' · '+esc(x.hora)+' h':''}`:'Sin fecha'}</div><h5>${esc(x.nombre||'Sin título')}${x.tipo?`<span>${esc(x.tipo)}</span>`:''}</h5>${x.copy?`<p><b class="cc-cl">Copy:</b> ${esc(x.copy.length>700?x.copy.slice(0,700)+'…':x.copy)}</p>`:''}</div></div>`};
+    const it=x=>{const[,mm,dd]=(x.fecha||'--').split('-');const im=x.imgs||[];return `<div class="cc-pz"><div class="cc-img">${im.length?`<img data-blob="${esc(im[0])}" alt="">${im.length>1?`<span>+${im.length-1} ${im.length===2?'placa':'placas'}</span>`:''}`:'<i>Diseño en proceso</i>'}</div><div><div class="dt">${x.fecha?`${DIAS[new Date(x.fecha+'T12:00').getDay()]} ${+dd} de ${MES[+mm-1]}${x.hora?' · '+esc(x.hora)+' h':''}`:'Sin fecha'}</div><h5>${esc(x.nombre||'Sin título')}${x.tipo?`<span>${esc(x.tipo)}</span>`:''}</h5>${x.copy?`<p><b class="cc-cl">Copy:</b> ${esc(x.copy.length>700?x.copy.slice(0,700)+'…':x.copy)}</p>`:''}${safeUrl(x.link||'')?`<a class="cc-lk" href="${esc(x.link)}" target="_blank" rel="noopener">${/reel/i.test(x.tipo||'')?'Mirá el reel completo acá':/carrusel/i.test(x.tipo||'')?'Mirá el resto del carrusel acá':/story/i.test(x.tipo||'')?'Mirá la historia completa acá':'Mirá la pieza en alta acá'} ↗</a>`:''}</div></div>`};
     const pages=[];for(let i=0;i<items.length;i+=3)pages.push(items.slice(i,i+3));
     const lp=pages.map((g,i)=>pageHtml({head,kick:i?'Qué vamos a publicar':'',title:i?'':'Qué vamos a publicar',num:i+2,big:false,foot,body:`<div class="cc-list">${g.map(it).join('')}</div>`})).join('');
     return `<div class="doc" style="${style}">${p1}${lp}</div>`;
@@ -1325,11 +1326,15 @@ async function pdfOne(k){
     await fillBlobs(holder,true);
     const extra=T.modo==='metricas'||T.modo==='calendario'?' - '+MES[+(S.doc.ym||ymNow()).slice(5)-1]+' '+(S.doc.ym||ymNow()).slice(0,4):'';
     const name=`${T.nombre} - ${cli.nombre||'cliente nuevo'}${extra}`.replace(/[\\/:*?"<>|]/g,'')+'.pdf';
-    const opt={margin:T.modo==='flujo'?[0,0,40,0]:0,filename:name,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:null,scrollX:0,scrollY:0},jsPDF:{unit:'px',format:[794,1123],hotfixes:['px_scaling']},pagebreak:{mode:['css','avoid-all'],avoid:['tr','h4','.inv','.firmas','.team','li','.svc','.cards2 div','.d-steps div','.tline div','.nota','.cc-it']}};
+    const opt={margin:T.modo==='flujo'?[0,0,40,0]:0,filename:name,image:{type:'jpeg',quality:.95},html2canvas:{scale:2,useCORS:true,backgroundColor:null,scrollX:0,scrollY:0},jsPDF:{unit:'px',format:[794,1123],hotfixes:['px_scaling']},enableLinks:false,pagebreak:{mode:['css','avoid-all'],avoid:['tr','h4','.inv','.firmas','.team','li','.svc','.cards2 div','.d-steps div','.tline div','.nota','.cc-it']}};
     let blob;
     if(T.modo==='flujo'){blob=await window.html2pdf().set(opt).from(holder.firstElementChild).outputPdf('blob')}
-    else{const doc=holder.firstElementChild;const sh=[...doc.querySelectorAll(':scope>.sheet')].map(x=>{const w=document.createElement('div');w.className=doc.className;w.setAttribute('style',doc.getAttribute('style')||'');w.appendChild(x);holder.appendChild(w);return w});doc.remove();let w=window.html2pdf().set(opt).from(sh[0]).toPdf();
+    else{const doc=holder.firstElementChild;const sh=[...doc.querySelectorAll(':scope>.sheet')].map(x=>{const w=document.createElement('div');w.className=doc.className;w.setAttribute('style',doc.getAttribute('style')||'');w.appendChild(x);holder.appendChild(w);return w});doc.remove();
+      const L=sh.map(x=>{const b=x.getBoundingClientRect();return [...x.querySelectorAll('a[href^="http"]')].map(a=>{const r=a.getBoundingClientRect();return{x:r.left-b.left,y:r.top-b.top,w:r.width,h:r.height,u:a.href}})});
+      const addL=(pdf,ls)=>ls.forEach(l=>{try{pdf.link(l.x,l.y,l.w,l.h,{url:l.u})}catch(e){}});
+      let w=window.html2pdf().set(opt).from(sh[0]).toPdf();
       sh.slice(1).forEach(x=>{w=w.get('pdf').then(pdf=>{pdf.addPage()}).from(x).toContainer().toCanvas().toPdf()});
+      if(L.some(x=>x.length))w=w.get('pdf').then(pdf=>{L.forEach((ls,i)=>{if(ls.length){pdf.setPage(i+1);addL(pdf,ls)}});pdf.setPage(L.length);});
       blob=await w.outputPdf('blob')}
     await S.downloads.save({filename:name,data:blob});
   }finally{holder.remove();window.scrollTo(0,sy)}
