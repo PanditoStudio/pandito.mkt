@@ -78,12 +78,15 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .ab{width:130px;padding:6px 10px!important;min-height:34px}
 .modal .card.wide{width:min(1180px,100%)}
 .ccrows{display:flex;flex-direction:column;gap:8px;max-height:min(56vh,640px);overflow:auto;padding-right:4px}
-.ccr{display:grid;grid-template-columns:150px 116px 140px minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:start;background:var(--sf2);border:1px solid var(--line);border-radius:12px;padding:8px}
+.ccr{display:flex;flex-direction:column;gap:8px;background:var(--sf2);border:1px solid var(--line);border-radius:12px;padding:8px}
 .ccr input,.ccr select,.ccr textarea{width:100%;font-size:14px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--sf);min-height:40px}
-.ccr textarea{min-height:40px;height:40px;resize:vertical;line-height:1.4}
-.ccr textarea:focus{height:110px}
+.ccr textarea{min-height:64px;height:64px;resize:vertical;line-height:1.4}
+.ccr-1{display:grid;grid-template-columns:150px 116px 140px 170px minmax(0,1fr) auto;gap:8px;align-items:center}
+.ccr-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ccr-2 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.ccr-img{display:flex;gap:6px;overflow-x:auto}.ccr-img img{height:90px;border-radius:8px;display:block}
+.ccsteps{margin:0 0 14px;padding-left:20px;font-size:13.5px;color:var(--mut);line-height:1.6}.ccsteps b{color:var(--ink)}
 .ccr-a{display:flex;gap:4px;align-items:center}
-@media(max-width:900px){.ccr{grid-template-columns:1fr 1fr}.ccr [data-k=nombre],.ccr textarea,.ccr-a{grid-column:1/-1}}
+@media(max-width:900px){.ccr-1{grid-template-columns:1fr 1fr}.ccr-1 [data-k=nombre],.ccr-a{grid-column:1/-1}.ccr-2{grid-template-columns:1fr}}
 input.mini{font-size:14px;padding:6px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--sf);color:var(--ink);min-height:36px}
 .nrow{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
 .nrow .bar{grid-column:1/-1}
@@ -389,6 +392,15 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 .cc-chip b{display:block;font-size:8.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--pri);font-weight:700}
 .cc-chip.t1{background:var(--dk);color:#fff}.cc-chip.t2{background:#fff;border:1px solid var(--ln)}
 .cc-list{border-top:1.5px solid var(--dk)}
+.cc-pz{display:grid;grid-template-columns:180px 1fr;gap:24px;padding:18px 0;border-bottom:1px solid var(--ln)}
+.cc-img{position:relative;width:180px;height:225px;border-radius:14px;overflow:hidden;background:var(--so);display:flex;align-items:center;justify-content:center}
+.cc-img img{width:100%;height:100%;object-fit:cover;display:block}
+.cc-img span{position:absolute;right:8px;bottom:8px;background:rgba(26,26,26,.85);color:#fff;font-size:10px;font-weight:600;border-radius:999px;padding:3px 9px}
+.cc-img i{font-style:normal;font-size:11px;color:var(--mu);letter-spacing:.06em}
+.cc-pz .dt{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--pri);margin-bottom:6px}
+.cc-pz h5{margin:0 0 8px;font-size:16px;color:var(--dk);font-weight:600;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cc-pz h5 span{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);border:1px solid var(--ln);border-radius:999px;padding:1px 9px}
+.cc-pz p{margin:0;font-size:12.5px;line-height:1.6;color:var(--tx);white-space:pre-line}
 .cc-it{display:grid;grid-template-columns:70px 1fr;gap:18px;padding:16px 0;border-bottom:1px solid var(--ln);break-inside:avoid}
 .cc-it .dt{font-size:11px;color:var(--mu);line-height:1.3}
 .cc-it .dt b{display:block;font-size:26px;letter-spacing:-.03em;color:var(--dk);line-height:1}
@@ -611,7 +623,7 @@ S_('gracias','Seguimos creciendo juntos',`Si querés que revisemos algún númer
 
 {{contacto}}`)]},
 
-calendario:{nombre:'Calendario de contenido',desc:'Las piezas del mes para aprobar',modo:'calendario',usa:['cliente'],secciones:[
+calendario:{nombre:'Calendario de contenido',desc:'Las piezas del mes con sus diseños',modo:'calendario',usa:['cliente'],secciones:[
 S_('nota','Para tener en cuenta',`Tenés {{dias_feedback}} días hábiles para mandarnos tu feedback. Después ajustamos y dejamos todo programado.`)]}
 };
 const TPL_ORDER=['propuesta','acuerdo','bienvenida','cobro','cierre','metricas','calendario'];
@@ -766,10 +778,11 @@ function ccClients(){return arr('clientes').filter(c=>c.estado==='activo'||c.not
 function ccCard(){
   const ym=S.ccYm||ymNow(),cl=ccClients();
   return `<div class="card"><div class="row between"><h2 style="margin:0">Calendario de contenido</h2><input type="month" id="cc_ym" value="${esc(ym)}" aria-label="Mes" class="mini"></div>
-   <p class="m" style="color:var(--mut);font-size:13px;margin:6px 0 4px">Armá el calendario del mes de cada marca (se puede traer de Notion), editalo y mandáselo al cliente por Google Calendar o en PDF.</p>
-   ${cl.length?cl.map(c=>{const x=S.calendarios[c.id+'_'+ym];const n=x?.items?.length||0;return `<div class="li"><div><div class="t">${esc(c.nombre)}</div><div class="m">${n?`${n} ${n===1?'pieza':'piezas'}${x.enviado?' · enviado '+fShort(x.enviado):' · sin enviar'}`:'sin armar'}</div></div><button class="btn sm ${n&&!x.enviado?'pri':''}" data-ccal="${esc(c.id)}" data-ym="${esc(ym)}">${n?'Editar y enviar':'Armar'}</button></div>`}).join(''):'<p class="empty">Marcá las marcas como activas en Clientes para armar su calendario.</p>'}</div>`;
+   <p class="m" style="color:var(--mut);font-size:13px;margin:6px 0 4px">Planificá el mes de cada marca acá, pasalo a Notion y, con las placas diseñadas, mandáselo al cliente.</p>
+   ${cl.length?cl.map(c=>{const x=S.calendarios[c.id+'_'+ym];const n=x?.items?.length||0;return `<div class="li"><div><div class="t">${esc(c.nombre)}</div><div class="m">${ccStep(x)}</div></div><button class="btn sm ${n&&!x.enviado?'pri':''}" data-ccal="${esc(c.id)}" data-ym="${esc(ym)}">${n?'Editar y enviar':'Armar'}</button></div>`}).join(''):'<p class="empty">Marcá las marcas como activas en Clientes para armar su calendario.</p>'}</div>`;
 }
 after.inicio=()=>{$('#cc_ym')?.addEventListener('change',e=>{S.ccYm=e.target.value||ymNow();render()})};
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const icsEsc=x=>String(x||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
 function icsFold(l){const out=[];let cur='';for(const ch of l){if(new TextEncoder().encode(cur+ch).length>73){out.push(cur);cur=' '+ch}else cur+=ch}out.push(cur);return out.join('\r\n')}
 function ccTitle(it){return `${it.tipo?it.tipo+': ':''}${it.nombre||'Publicación'}`}
@@ -785,36 +798,65 @@ function ccIcs(cli,ym,items){
 }
 function ccGcal(it,cli){const t=ccTimes(it);const q=new URLSearchParams({action:'TEMPLATE',text:ccTitle(it),dates:t.allDay?`${t.d}/${t.end}`:`${t.s}/${t.e}`,details:it.copy||'',ctz:'America/Argentina/Mendoza'});
   const g=[cli.email,...invitados()].filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x||''));if(g.length)q.set('add',[...new Set(g)].join(','));return 'https://calendar.google.com/calendar/render?'+q.toString()}
+const EJES=['Posicionamiento','Contenido informativo','Clientes nuevos'];
+const ccStep=x=>{const it=x?.items||[];if(!it.length)return 'sin armar';const nN=it.filter(i=>i.np).length,nD=it.filter(i=>(i.imgs||[]).length).length;
+  if(x.enviado)return 'enviado al cliente '+fShort(x.enviado);if(nD)return `${nD}/${it.length} con diseño`;if(nN)return `${nN}/${it.length} en Notion`;return `${it.length} ${it.length===1?'pieza':'piezas'} · falta pasar a Notion`};
 function formCal(cliId,ym){
   const cli={id:cliId,...(S.clientes[cliId]||{})};if(!cli.nombre)return;
   const key=()=>cliId+'_'+ym;
   let rows=JSON.parse(JSON.stringify((S.calendarios[key()]||{}).items||[]));
-  const rowHtml=(r,i)=>`<div class="ccr" data-i="${i}"><input type="date" data-k="fecha" value="${esc(r.fecha||'')}" aria-label="Fecha"><input type="time" data-k="hora" value="${esc(r.hora||'')}" aria-label="Hora"><select data-k="tipo" aria-label="Tipo">${['',...TIPOS_PIEZA,...(r.tipo&&!TIPOS_PIEZA.includes(r.tipo)?[r.tipo]:[])].map(t=>`<option value="${esc(t)}" ${t===(r.tipo||'')?'selected':''}>${esc(t||'Tipo')}</option>`).join('')}</select><input data-k="nombre" value="${esc(r.nombre||'')}" placeholder="Título de la pieza" aria-label="Título"><textarea data-k="copy" placeholder="Copy o descripción" aria-label="Copy">${esc(r.copy||'')}</textarea><span class="ccr-a">${actHtml(r,i)}</span></div>`;
-  const actHtml=(r,i)=>`${r.fecha?`<a class="btn sm ghost" href="${esc(ccGcal(r,cli))}" target="_blank" rel="noopener" title="Invitar al cliente a esta publicación en Google Calendar">Google Calendar</a>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Quitar pieza">×</button>`;
-  const draw=()=>{$('#cc_rows').innerHTML=rows.length?rows.map(rowHtml).join(''):'<p class="empty">Todavía no hay piezas. Traelas de Notion o agregalas a mano.</p>';$('#cc_n').textContent=rows.length?`${rows.length} ${rows.length===1?'pieza':'piezas'}`:''};
+  const nUrl=np=>'https://www.notion.so/'+String(np).replace(/-/g,'');
+  const actHtml=(r,i)=>`${r.estado?`<span class="pill" title="Estado en Notion">${esc(r.estado)}</span>`:''}${r.np?`<a class="btn sm ghost" href="${esc(nUrl(r.np))}" target="_blank" rel="noopener" title="Abrir la tarjeta en Notion">Notion</a>`:''}${r.fecha?`<a class="btn sm ghost" href="${esc(ccGcal(r,cli))}" target="_blank" rel="noopener" title="Invitar al cliente a esta publicación en Google Calendar">Google Calendar</a>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Quitar pieza">×</button>`;
+  const rowHtml=(r,i)=>`<div class="ccr" data-i="${i}">
+   <div class="ccr-1"><input type="date" data-k="fecha" value="${esc(r.fecha||'')}" aria-label="Fecha"><input type="time" data-k="hora" value="${esc(r.hora||'')}" aria-label="Hora"><select data-k="tipo" aria-label="Tipo">${['',...TIPOS_PIEZA,...(r.tipo&&!TIPOS_PIEZA.includes(r.tipo)?[r.tipo]:[])].map(t=>`<option value="${esc(t)}" ${t===(r.tipo||'')?'selected':''}>${esc(t||'Tipo')}</option>`).join('')}</select><input data-k="eje" list="cc_ejes" value="${esc(r.eje||'')}" placeholder="Eje de contenido" aria-label="Eje de contenido"><input data-k="nombre" value="${esc(r.nombre||'')}" placeholder="Título de la pieza" aria-label="Título"><span class="ccr-a">${actHtml(r,i)}</span></div>
+   <div class="ccr-2"><label>Textos de las placas<textarea data-k="placas" placeholder="Slide 1: …&#10;Slide 2: …">${esc(r.placas||'')}</textarea></label><label>Caption (copy del posteo)<textarea data-k="copy" placeholder="Texto que acompaña la publicación">${esc(r.copy||'')}</textarea></label></div>
+   ${(r.imgs||[]).length?`<div class="ccr-img">${r.imgs.map(p=>`<img data-blob="${esc(p)}" alt="">`).join('')}</div>`:''}</div>`;
+  const draw=()=>{$('#cc_rows').innerHTML=rows.length?rows.map(rowHtml).join(''):'<p class="empty">Todavía no hay piezas. Tocá “+ Pieza” para cargar la primera.</p>';$('#cc_n').textContent=rows.length?`${rows.length} ${rows.length===1?'pieza':'piezas'}`:'';fillBlobs($('#cc_rows'))};
   const x=S.calendarios[key()]||{};
+  const pend=()=>rows.filter(r=>!r.np&&(r.nombre||r.copy||r.placas)).length;
   modal(`<h2>Calendario de contenido · ${esc(cli.nombre)}</h2>
+   <ol class="ccsteps"><li><b>Planificar</b> el mes acá: título, tipo, textos de las placas y caption.</li><li><b>Pasar a Notion</b>: crea las tarjetas en el planificador de la marca (los textos de las placas van como comentario).</li><li>Cuando las placas estén diseñadas en Notion, <b>traer los diseños</b>.</li><li><b>Mandar al cliente</b>: PDF con los diseños o Google Calendar.</li></ol>
    <div class="row" style="align-items:flex-end;margin-bottom:12px"><label class="f">Mes<input type="month" id="cc_m" value="${esc(ym)}"></label>
-   ${cli.notion?`<button type="button" class="btn" id="cc_nt">Traer de Notion</button>`:`<span class="m" style="color:var(--mut);font-size:13px">Cargá el ID del planificador de Notion en la ficha para traer las piezas solas.</span>`}
-   <button type="button" class="btn ghost" id="cc_add">+ Pieza</button><span id="cc_n" class="m" style="color:var(--mut);font-size:13px"></span></div>
+   <button type="button" class="btn ghost" id="cc_add">+ Pieza</button>
+   ${cli.notion?`<button type="button" class="btn" id="cc_up">Pasar a Notion</button><button type="button" class="btn" id="cc_nt">Traer diseños de Notion</button>`:`<span class="m" style="color:var(--mut);font-size:13px">Cargá el ID del planificador de Notion en la ficha de la marca para pasar las piezas a Notion.</span>`}
+   <span id="cc_n" class="m" style="color:var(--mut);font-size:13px"></span></div>
+   <datalist id="cc_ejes">${EJES.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
    <div id="cc_rows" class="ccrows"></div>
-   <div class="note" style="margin-top:14px">Para mandarlo: descargá el archivo para Google Calendar y mandáselo al cliente (lo importa en Google Calendar › Configuración › Importar), o invitalo pieza por pieza con el botón de cada fila${cli.email?` (le llega a ${esc(cli.email)})`:'; cargá su mail en la ficha'}. También podés bajar el PDF del calendario.</div>
-   <label class="row" style="gap:8px;font-size:14px;cursor:pointer;margin-top:4px"><input type="checkbox" id="cc_env" ${x.enviado?'checked':''} style="width:18px;height:18px;accent-color:var(--brand)"> Ya se lo mandamos al cliente</label>
-   <div class="row between mfoot"><span class="row"><button type="button" class="btn" id="cc_ics">Archivo para Google Calendar</button><button type="button" class="btn ghost" id="cc_pdf">PDF del calendario</button></span><span class="row"><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn pri" id="cc_save">Guardar</button></span></div>`);
+   <label class="row" style="gap:8px;font-size:14px;cursor:pointer;margin-top:12px"><input type="checkbox" id="cc_env" ${x.enviado?'checked':''} style="width:18px;height:18px;accent-color:var(--brand)"> Ya se lo mandamos al cliente</label>
+   <div class="row between mfoot"><span class="row"><button type="button" class="btn" id="cc_pdf">PDF para el cliente</button><button type="button" class="btn ghost" id="cc_ics" title="El cliente lo importa en Google Calendar › Configuración › Importar">Archivo para Google Calendar</button></span><span class="row"><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn pri" id="cc_save">Guardar</button></span></div>`);
   $('#mod .card').classList.add('wide');
   draw();
-  const persist=async(quiet)=>{const cur=S.calendarios[key()]||{};const env=$('#cc_env').checked;const data={...cur,cli:cliId,ym,items:rows.map(r=>({fecha:r.fecha||'',hora:r.hora||'',tipo:r.tipo||'',nombre:r.nombre||'',copy:r.copy||'',...(r.eje?{eje:r.eje}:{})})),enviado:env?(cur.enviado||today()):'',at:new Date().toISOString()};
+  const clean=r=>{const o={fecha:r.fecha||'',hora:r.hora||'',tipo:r.tipo||'',eje:r.eje||'',nombre:r.nombre||'',placas:r.placas||'',copy:r.copy||''};['np','placasEnv','estado'].forEach(k=>{if(r[k])o[k]=r[k]});if((r.imgs||[]).length)o.imgs=r.imgs;return o};
+  const persist=async(quiet)=>{const cur=S.calendarios[key()]||{};const env=$('#cc_env').checked;const data={...cur,cli:cliId,ym,items:rows.map(clean),enviado:env?(cur.enviado||today()):'',at:new Date().toISOString()};
     await save('calendarios',key(),data);S.formChanged=false;if(!quiet)toast('Calendario guardado')};
-  $('#cc_rows').addEventListener('input',e=>{const r=e.target.closest('.ccr');if(!r)return;const it=rows[+r.dataset.i];it[e.target.dataset.k]=e.target.value;if(e.target.dataset.k!=='copy'){const a=r.querySelector('.ccr-a');if(a)a.innerHTML=actHtml(it,+r.dataset.i)}});
-  $('#cc_rows').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;rows.splice(+b.dataset.rm,1);S.formChanged=true;draw()});
-  $('#cc_add').addEventListener('click',()=>{const last=rows.at(-1);rows.push({fecha:last?.fecha||`${ym}-01`,hora:'',tipo:'',nombre:'',copy:''});S.formChanged=true;draw();$('#cc_rows .ccr:last-child [data-k=nombre]')?.focus()});
+  $('#cc_rows').addEventListener('input',e=>{const r=e.target.closest('.ccr');if(!r||!e.target.dataset.k)return;const it=rows[+r.dataset.i];it[e.target.dataset.k]=e.target.value;if(/fecha|hora|tipo|nombre/.test(e.target.dataset.k)){const a=r.querySelector('.ccr-a');if(a)a.innerHTML=actHtml(it,+r.dataset.i)}});
+  $('#cc_rows').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const r=rows[+b.dataset.rm];const go_=()=>{rows.splice(+b.dataset.rm,1);S.formChanged=true;draw()};if(r.np)confirmBox('Esta pieza ya está en Notion. La saco del calendario, pero la tarjeta de Notion queda (borrala allá si no va). ¿Seguir?',go_,'Sí, sacar');else go_()});
+  $('#cc_add').addEventListener('click',()=>{const last=rows.at(-1);rows.push({fecha:last?.fecha||`${ym}-01`,hora:'',tipo:'',eje:'',nombre:'',placas:'',copy:''});S.formChanged=true;draw();$('#cc_rows .ccr:last-child [data-k=nombre]')?.focus()});
   $('#cc_m').addEventListener('change',async e=>{const nv=e.target.value;if(!nv)return;if(S.formChanged)try{await persist(true)}catch(err){return}formCal(cliId,nv)});
-  $('#cc_nt')?.addEventListener('click',async e=>{const b=e.target;const go_=async()=>{b.disabled=true;b.textContent='Leyendo Notion…';
-      try{const {data,error}=await S.sb.functions.invoke('notion-contenido',{body:{items:{ds:cli.notion.trim(),ym}}});if(error||!data||data.error||!Array.isArray(data.items))throw error||data;
-        rows=data.items.map(i=>({fecha:i.fecha||'',hora:i.hora||'',tipo:i.tipo||'',nombre:i.nombre||'',copy:i.copy||'',eje:i.eje||''}));S.formChanged=true;draw();toast(rows.length?`${rows.length} piezas traídas de Notion`:'No hay piezas de ese mes en Notion')}
-      catch(err){toast('No se pudo leer Notion. Revisá el ID del planificador.')}
-      b.disabled=false;b.textContent='Traer de Notion'};
-    if(rows.length)confirmBox('¿Reemplazar las piezas cargadas con las de Notion?',go_,'Sí, reemplazar');else go_()});
+  const call=async body=>{const {data,error}=await S.sb.functions.invoke('notion-contenido',{body});if(error||!data||data.error)throw error||data;return data};
+  $('#cc_up')?.addEventListener('click',async e=>{const b=e.target;const n=pend();
+    if(!n){toast(rows.length?'Todas las piezas ya están en Notion. Los cambios de ahora en más, hacelos en Notion.':'Cargá al menos una pieza');return}
+    confirmBox(`Se van a crear ${n} ${n===1?'tarjeta':'tarjetas'} en el planificador de ${cli.nombre} (${MES[+ym.slice(5)-1]}). Las piezas que ya están en Notion no se tocan.`,async()=>{
+      b.disabled=true;b.textContent='Pasando a Notion…';
+      try{const idx=rows.map((r,i)=>i).filter(i=>!rows[i].np&&(rows[i].nombre||rows[i].copy||rows[i].placas));
+        const data=await call({crear:{ds:cli.notion.trim(),ym,piezas:idx.map(i=>clean(rows[i]))}});
+        let ok=0,bad=0,cbad=0;(data.res||[]).forEach((r,j)=>{const it=rows[idx[j]];if(r.np){it.np=r.np;ok++;if(r.comentario==='ok')it.placasEnv=it.placas;if(r.comentario==='error')cbad++;it.estado=it.estado||'Pendiente'}else bad++});
+        draw();await persist(true);
+        toast(bad?`${ok} tarjetas creadas, ${bad} no se pudieron crear`:cbad?`${ok} tarjetas creadas, pero Notion no dejó agregar los comentarios con los textos`:`${ok} tarjetas creadas en Notion`)}
+      catch(err){const d=err?.detail||err;toast(d?.status===404||d?.code==='object_not_found'?'La integración de Notion no tiene acceso a ese planificador':d?.status===403||d?.code==='restricted_resource'?'La integración de Notion no tiene permiso para crear tarjetas':'No se pudo pasar a Notion')}
+      b.disabled=false;b.textContent='Pasar a Notion'},'Sí, pasar a Notion')});
+  $('#cc_nt')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;b.textContent='Trayendo diseños…';
+    try{const data=await call({items:{ds:cli.notion.trim(),ym,guardar:`calendarios/${cliId}/${ym}`}});if(!Array.isArray(data.items))throw data;
+      const k2=r=>(r.nombre||'').trim().toLowerCase()+'|'+(r.fecha||'');let nuevos=0,dis=0;
+      data.items.forEach(n=>{let it=rows.find(r=>r.np&&r.np.replace(/-/g,'')===n.np.replace(/-/g,''))||rows.find(r=>!r.np&&k2(r)===k2(n));
+        if(!it){it={placas:''};rows.push(it);nuevos++}
+        Object.assign(it,{np:n.np,fecha:n.fecha||it.fecha||'',hora:n.hora||'',tipo:n.tipo||it.tipo||'',eje:n.eje||it.eje||'',nombre:n.nombre||it.nombre||'',copy:n.copy||it.copy||'',estado:n.estado||'',imgs:n.imgs||[]});
+        if((n.imgs||[]).length)dis++});
+      rows.sort((a,c)=>((a.fecha||'9')+(a.hora||'')).localeCompare((c.fecha||'9')+(c.hora||'')));
+      draw();await persist(true);
+      toast(`${dis} de ${data.items.length} piezas con diseño${nuevos?` · ${nuevos} nuevas desde Notion`:''}`)}
+    catch(err){toast('No se pudo leer Notion. Revisá el ID del planificador.')}
+    b.disabled=false;b.textContent='Traer diseños de Notion'});
   $('#cc_save').addEventListener('click',async e=>{e.target.disabled=true;try{await persist()}catch(err){}e.target.disabled=false});
   $('#cc_env').addEventListener('change',()=>{S.formChanged=true});
   $('#cc_ics').addEventListener('click',async()=>{if(!rows.some(r=>r.fecha)){toast('Cargá al menos una pieza con fecha');return}
@@ -1104,9 +1146,9 @@ function buildDoc(k,cli,pre,opt={}){
       grid+=`<div class="c"><span class="n">${d}</span>${its.slice(0,3).map(x=>`<span class="cc-chip${tcls(x.tipo)}">${x.tipo?`<b>${esc(x.tipo)}</b>`:''}${esc((x.nombre||'').slice(0,38))}</span>`).join('')}${its.length>3?`<span class="cc-chip t2">+${its.length-3} más</span>`:''}</div>`}
     const mesL=MES[mo-1]+' '+y;
     const p1=`<div class="sheet">${head}<div class="cc-head"><div><div class="d-kick">Para ${esc(nm||'tu marca')}</div><h1>Calendario de contenido<em>${esc(mesL)}</em></h1></div><p>${items.length} ${items.length===1?'pieza':'piezas'}<br>${esc(e.nombre)} · ${fShort(today())}</p></div><div class="cc-grid">${['lun','mar','mié','jue','vie','sáb','dom'].map(x=>`<div class="h">${x}</div>`).join('')}${grid}</div>${S2.nota?`<div class="d-body" style="margin-top:22px"><p><strong>${hd(S2.nota.titulo)}.</strong> ${hd(S2.nota.cuerpo)}</p></div>`:''}<span class="d-foot">${foot}</span><span class="d-num">01</span></div>`;
-    const it=x=>{const[,mm,dd]=(x.fecha||'--').split('-');return `<div class="cc-it"><div class="dt">${x.fecha?`<b>${+dd}</b>${MESC[+mm-1]}${x.hora?' · '+esc(x.hora):''}`:'<b>—</b>sin fecha'}</div><div><h5>${esc(x.nombre||'Sin título')}${x.tipo?`<span>${esc(x.tipo)}</span>`:''}</h5>${x.copy?`<p>${esc(x.copy.length>460?x.copy.slice(0,460)+'…':x.copy)}</p>`:''}</div></div>`};
-    const pages=[];for(let i=0;i<items.length;i+=6)pages.push(items.slice(i,i+6));
-    const lp=pages.map((g,i)=>pageHtml({head,kick:'Detalle de piezas',title:i?'':'Qué vamos a publicar',num:i+2,big:false,foot,body:`<div class="cc-list">${g.map(it).join('')}</div>`})).join('');
+    const it=x=>{const[,mm,dd]=(x.fecha||'--').split('-');const im=x.imgs||[];return `<div class="cc-pz"><div class="cc-img">${im.length?`<img data-blob="${esc(im[0])}" alt="">${im.length>1?`<span>+${im.length-1} ${im.length===2?'placa':'placas'}</span>`:''}`:'<i>Diseño en proceso</i>'}</div><div><div class="dt">${x.fecha?`${DIAS[new Date(x.fecha+'T12:00').getDay()]} ${+dd} de ${MES[+mm-1]}${x.hora?' · '+esc(x.hora)+' h':''}`:'Sin fecha'}</div><h5>${esc(x.nombre||'Sin título')}${x.tipo?`<span>${esc(x.tipo)}</span>`:''}</h5>${x.copy?`<p>${esc(x.copy.length>700?x.copy.slice(0,700)+'…':x.copy)}</p>`:''}</div></div>`};
+    const pages=[];for(let i=0;i<items.length;i+=3)pages.push(items.slice(i,i+3));
+    const lp=pages.map((g,i)=>pageHtml({head,kick:i?'Qué vamos a publicar':'',title:i?'':'Qué vamos a publicar',num:i+2,big:false,foot,body:`<div class="cc-list">${g.map(it).join('')}</div>`})).join('');
     return `<div class="doc" style="${style}">${p1}${lp}</div>`;
   }
   const n=T.secciones.length;
