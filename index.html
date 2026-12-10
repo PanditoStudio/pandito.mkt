@@ -62,6 +62,7 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .st-pausado,.st-rechazado,.st-cerrado{color:var(--mut)}
 .list{display:flex;flex-direction:column}
 .li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.ta{align-items:flex-start}.ta-chk{padding-top:2px;cursor:pointer}.ta-chk input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}.ta-ok .t{text-decoration:line-through;opacity:.55}.ta-n{white-space:pre-wrap;margin-top:2px}.ta-list{max-height:420px;overflow:auto}.ta-h{margin-top:10px}.ta-h summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
 .li:first-child{border-top:0}
 .li .t{font-weight:500}
 .li .m{color:var(--mut);font-size:13px}
@@ -443,7 +444,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-10-2';
+const APP_V='2026-12-10-3';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -713,8 +714,8 @@ const isNuevo=k=>!!TPL[k]?.nuevo;
 const COVER={propuesta:'dark',propuesta360:'dark',bienvenida:'light',cierre:'dark',metricas:'light'};
 
 /* ================= estado ================= */
-const S={metricas:{},calendarios:{},clientes:{},proyectos:{},presupuestos:{},avances:{},plantillas:{},config:{},eventos:{},notion:null,cal:null,ready:false,db:null,assets:null,user:null,me:null,downloads:null,tab:'inicio',detail:null,doc:{tpl:'propuesta',cli:'',pre:'',modo:'todo',periodo:'',numero:'',npre:'',ym:'',nc:(()=>{try{return JSON.parse(localStorage.getItem('pandito-nuevo-cliente')||'{}')}catch(e){return {}}})()},editTpl:'propuesta'};
-const COLS=['clientes','proyectos','presupuestos','avances','plantillas','config','eventos','metricas','calendarios'];
+const S={tareas:{},metricas:{},calendarios:{},clientes:{},proyectos:{},presupuestos:{},avances:{},plantillas:{},config:{},eventos:{},notion:null,cal:null,ready:false,db:null,assets:null,user:null,me:null,downloads:null,tab:'inicio',detail:null,doc:{tpl:'propuesta',cli:'',pre:'',modo:'todo',periodo:'',numero:'',npre:'',ym:'',nc:(()=>{try{return JSON.parse(localStorage.getItem('pandito-nuevo-cliente')||'{}')}catch(e){return {}}})()},editTpl:'propuesta'};
+const COLS=['clientes','proyectos','presupuestos','avances','plantillas','config','eventos','metricas','calendarios','tareas'];
 const est=()=>({...DEF_EST,...(S.config.estudio||{})});
 const marca=()=>({...DEF_MARCA,...(S.config.marca||{})});
 const arr=c=>Object.entries(S[c]).map(([id,v])=>({id,...v}));
@@ -735,6 +736,7 @@ function cambioDesc(col,id,d){d=d||{};const cn=x=>S.clientes[x]?.nombre||'';cons
    case 'calendarios':return `Calendario de contenido · ${cn(d.cli)||id.split('_')[0]} · ${ymL(d.ym||id.split('_')[1])}`;
    case 'metricas':return `Métricas · ${cn(d.cli)||id.split('_')[0]} · ${ymL(d.ym||id.split('_')[1])}`;
    case 'eventos':return 'Evento del calendario'+(d.titulo?': '+d.titulo:'');
+   case 'tareas':return `Tarea${cn(d.clienteId)?' de '+cn(d.clienteId):''}: ${d.titulo||''}${d.hecha?' (hecha)':''}`;
    case 'plantillas':return 'Plantilla '+(TPL[id]?.nombre||id);
    case 'config':return id==='estudio'?'Ajustes del estudio':id==='marca'?'Identidad visual de los documentos':'';
    default:return ''}}
@@ -869,6 +871,7 @@ function vInicio(){
    <div class="kpi"><b>${act}</b><span>Marcas activas</span></div>
    <div class="kpi"><b>${sem}</b><span>Eventos en los próximos 7 días</span></div>
   </div>
+  ${taCard()}
   <div class="grid g2">
    <div class="card"><div class="row between"><h2 style="margin:0">Avances contenido gráfico (Notion)</h2><button class="btn sm ghost" data-a="notion" title="Actualizar desde Notion">Actualizar</button></div>
     <p class="m" style="color:var(--mut);font-size:13px;margin:6px 0 4px">${nd?`Piezas de ${esc((nd.mes||'').toLowerCase())} marcadas como diseñadas. ${S.notionLive?'En vivo desde Notion.':'Última lectura: '+fShort((nd.at||'').slice(0,10))+'.'}`:'Todavía no hay datos de Notion.'}</p>
@@ -882,6 +885,35 @@ function vInicio(){
   </div>`;
 }
 
+/* ================= tareas pendientes por marca ================= */
+const PRIOS=[['alta','Alta'],['media','Media'],['baja','Baja']];
+const taSort=(a,b)=>((a.fecha||'9999')+(a.prio==='alta'?0:a.prio==='baja'?2:1)).localeCompare((b.fecha||'9999')+(b.prio==='alta'?0:b.prio==='baja'?2:1));
+function taRow(t){const venc=t.fecha&&!t.hecha&&t.fecha<today(),hoy=t.fecha===today();
+  const m=[cliName(t.clienteId)||'Estudio',t.resp?'para '+t.resp:'',t.fecha?(venc?'venció el ':hoy?'':'para el ')+(hoy?'hoy':fShort(t.fecha)):'',t.hecha?'hecha'+(t.hechaPor?' por '+t.hechaPor:''):''].filter(Boolean).map(esc).join(' · ');
+  return `<div class="li ta${t.hecha?' ta-ok':''}"><label class="ta-chk" title="${t.hecha?'Marcar como pendiente':'Marcar como hecha'}"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.hecha?'checked':''}></label><div style="flex:1;min-width:0;cursor:pointer" data-tarea="${esc(t.id)}"><div class="t">${esc(t.titulo||'Sin título')}${t.prio==='alta'&&!t.hecha?' <span class="pill" style="color:var(--hot,#FF5A3C)">urgente</span>':''}</div><div class="m"${venc?' style="color:var(--warn)"':''}>${m}</div>${t.notas&&!t.hecha?`<div class="m ta-n">${esc(t.notas)}</div>`:''}</div></div>`}
+function taCard(){
+  const f=S.taCli||'',all=arr('tareas').filter(t=>!f||(f==='_'?!t.clienteId:t.clienteId===f));
+  const pend=all.filter(t=>!t.hecha).sort(taSort),hechas=all.filter(t=>t.hecha).sort((a,b)=>(b.hechaEl||'').localeCompare(a.hechaEl||''));
+  const venc=pend.filter(t=>t.fecha&&t.fecha<today()).length;
+  const cls=arr('clientes').filter(c=>c.estado==='activo'||arr('tareas').some(t=>t.clienteId===c.id)).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  return `<div class="card" style="margin-bottom:16px"><div class="row between" style="flex-wrap:wrap;gap:10px"><div><h2 style="margin:0">Tareas pendientes de las marcas</h2><p class="m" style="color:var(--mut);font-size:13px;margin:4px 0 0">${pend.length?`${pend.length} pendiente${pend.length===1?'':'s'}${venc?` · <b style="color:var(--warn)">${venc} vencida${venc===1?'':'s'}</b>`:''}`:'Nada pendiente.'}</p></div>
+   <div class="row"><select id="ta_cli" class="mini" aria-label="Filtrar por marca"><option value="">Todas las marcas</option><option value="_" ${f==='_'?'selected':''}>Estudio (sin marca)</option>${cls.map(c=>`<option value="${esc(c.id)}" ${f===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select><button class="btn sm pri" data-a="nuevaTa">Nueva tarea</button></div></div>
+   ${pend.length?`<div class="ta-list">${pend.map(taRow).join('')}</div>`:'<p class="empty">No hay tareas pendientes'+(f?' para esta marca':'')+'. Sumá una con "Nueva tarea".</p>'}
+   ${hechas.length?`<details class="ta-h"${S.taOpen?' open':''}><summary>Hechas (${hechas.length})</summary>${hechas.slice(0,15).map(taRow).join('')}</details>`:''}</div>`}
+function formTarea(id){
+  const t=id?S.tareas[id]:{clienteId:S.taCli&&S.taCli!=='_'?S.taCli:'',resp:quien(),prio:'media',fecha:''};
+  const soc=sociosNom();
+  const fields=[['titulo','Tarea *'],['clienteId','Marca','select',['',...arr('clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>c.id)]],['resp','Responsable','select',['',...new Set([...soc,...(t.resp&&!soc.includes(t.resp)?[t.resp]:[])])]],['fecha','Para cuándo','date'],['prio','Prioridad','select',PRIOS.map(p=>p[0])],['notas','Detalle / links','textarea']];
+  openForm(id?'Editar tarea':'Nueva tarea',fields,{...t,__del:id?()=>del('tareas',id):null},async v=>{
+    if(!v.titulo.trim()){toast('Escribí la tarea');throw 0}
+    await save('tareas',id||uid(),{...t,...v,titulo:v.titulo.trim(),...(id?{}:{creada:today(),creadaPor:quien()})})},'','ta:'+(id||'nueva'));
+  [...$('#f_clienteId').options].forEach(o=>o.textContent=o.value?cliName(o.value):'Estudio (sin marca)');
+  [...$('#f_resp').options].forEach(o=>{if(!o.value)o.textContent='Sin asignar'});
+  [...$('#f_prio').options].forEach(o=>o.textContent=(PRIOS.find(p=>p[0]===o.value)||[,o.value])[1]);
+}
+async function taToggle(id,ok){const t=S.tareas[id];if(!t)return;
+  await save('tareas',id,{...t,hecha:ok,hechaEl:ok?today():'',hechaPor:ok?quien():''});if(ok)toast('¡Hecha!')}
+
 /* ================= calendario de contenido (por marca y mes) ================= */
 const TIPOS_PIEZA=['Carrusel','Reel','Story','Post único','Carrusel + Story','Email','Otro'];
 const ncFrom=c=>{const o={};if(c)NC_FIELDS.forEach(([k])=>{if(c[k])o[k]=c[k]});return o};
@@ -892,7 +924,10 @@ function ccCard(){
    <p class="m" style="color:var(--mut);font-size:13px;margin:6px 0 4px">Planificá el mes de cada marca acá, pasalo a Notion y, con las placas diseñadas, mandáselo al cliente.</p>
    ${cl.length?cl.map(c=>{const x=S.calendarios[c.id+'_'+ym];const n=x?.items?.length||0;return `<div class="li"><div><div class="t">${esc(c.nombre)}</div><div class="m">${ccStep(x)}</div></div><button class="btn sm ${n&&!x.enviado?'pri':''}" data-ccal="${esc(c.id)}" data-ym="${esc(ym)}">${n?'Editar y enviar':'Armar'}</button></div>`}).join(''):'<p class="empty">Marcá las marcas como activas en Clientes para armar su calendario.</p>'}</div>`;
 }
-after.inicio=()=>{$('#cc_ym')?.addEventListener('change',e=>{S.ccYm=e.target.value||ymNow();render()})};
+after.inicio=()=>{$('#cc_ym')?.addEventListener('change',e=>{S.ccYm=e.target.value||ymNow();render()});
+  $('#ta_cli')?.addEventListener('change',e=>{S.taCli=e.target.value;render()});
+  $('.ta-h')?.addEventListener('toggle',e=>{S.taOpen=e.target.open});
+  document.querySelectorAll('[data-tdone]').forEach(x=>x.addEventListener('change',async e=>{e.target.disabled=true;try{await taToggle(e.target.dataset.tdone,e.target.checked)}catch(err){e.target.checked=!e.target.checked;e.target.disabled=false}}))};
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const icsEsc=x=>String(x||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
 function icsFold(l){const out=[];let cur='';for(const ch of l){if(new TextEncoder().encode(cur+ch).length>73){out.push(cur);cur=' '+ch}else cur+=ch}out.push(cur);return out.join('\r\n')}
@@ -1549,12 +1584,15 @@ $('#main').addEventListener('click',async e=>{
   if(el=t.closest('[data-ccal]')){formCal(el.dataset.ccal,el.dataset.ym||S.ccYm||ymNow());return}
   if(el=t.closest('[data-et]')){S.editTpl=el.dataset.et;Object.keys(S.plantillas).forEach(k=>{if(S.plantillas[k]._local)delete S.plantillas[k]});render();return}
   if(el=t.closest('[data-pay]')){e.preventDefault();e.stopPropagation();el.disabled=true;await togglePay(el.dataset.pay,el.dataset.m);return}
+  if(el=t.closest('[data-tdone]'))return;
+  if(el=t.closest('[data-tarea]')){formTarea(el.dataset.tarea);return}
   if(el=t.closest('[data-ev]')){formEv(el.dataset.ev);return}
   if(el=t.closest('[data-cal]')){const v=+el.dataset.cal;if(!v){S.cal=null}else{let {y,m}=S.cal;m+=v;if(m<0){m=11;y--}if(m>11){m=0;y++}S.cal={y,m}}render();return}
   if(el=t.closest('[data-day]')){formEv(null,el.dataset.day);return}
   if(el=t.closest('[data-tabgo]')){go(el.dataset.tabgo);return}
   if(el=t.closest('[data-a]')){const a=el.dataset.a,id=el.dataset.id;
     if(a==='nuevoEv'){formEv();return}
+    if(a==='nuevaTa'){formTarea();return}
     if(a==='notion'){el.disabled=true;el.textContent='Leyendo…';await refreshNotion(true);return}
     if(a==='nuevoCli')formCli();else if(a==='editCli')formCli(id);else if(a==='back')go('clientes');
     else if(a==='nuevoPre')formPre(null,id);else if(a==='nuevoPro')formPro(null,id);else if(a==='nuevoAv')formAv(null,id);else if(a==='editAv')formAv(id);
