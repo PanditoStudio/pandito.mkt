@@ -270,6 +270,7 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 .svc .no{font-size:11px;font-weight:600;color:var(--pri);letter-spacing:.12em}
 .svc h5{font-size:15px;line-height:1.25;margin:18px 0 6px;color:var(--dk);font-weight:600}
 .svc p{font-size:12.5px;line-height:1.55;margin:0;color:var(--mu)}
+.svc-grid.many .svc{min-height:0;padding-top:14px;padding-bottom:16px}.svc-grid.many .svc h5{margin-top:10px}
 .sheet.dark{background:var(--dk)!important;color:#fff}
 .sheet.dark .d-title h2{color:#fff}
 .sheet.dark .d-head{color:#8f8784;border-color:#333}
@@ -442,7 +443,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-10-1';
+const APP_V='2026-12-10-2';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -525,14 +526,12 @@ S_('somos','Todo lo que incluye',`Durante el mes podés pedirnos cualquiera de e
 
 ## Estrategia y planificación
 Diagnóstico de marca, plan de marketing, objetivos mensuales y calendario de contenido.
-## Branding e identidad
-Logo, manual de marca, paleta, tipografías, tono de voz y aplicaciones.
 ## Diseño para redes
 Posteos, carruseles, historias, portadas de reels, destacadas y plantillas.
 ## Gestión de redes y comunidad
 Copy, programación, respuesta de mensajes y comentarios, y crecimiento de la cuenta.
 ## Foto y video
-Producción y edición de fotos, reels, videos cortos y contenido para campañas.
+Con teléfono, trípode, micrófonos y cámara: fotos, reels y videos con edición. Para una sesión más profesional, te conectamos con un fotógrafo.
 ## Publicidad digital
 Campañas en Meta Ads y Google Ads: estrategia, piezas, segmentación y optimización.
 ## Email marketing y automatizaciones
@@ -541,10 +540,14 @@ Newsletters, secuencias automáticas, bases de contactos y WhatsApp Business.
 Diseño, mantenimiento y mejoras del sitio y la tienda online.
 ## Diseño gráfico e impresos
 Packaging, etiquetas, cartelería, menús, folletos, papelería y piezas para eventos.
+## Vía pública
+Diseño de carteles, gigantografías, vidrieras, ploteos de vehículos y piezas para la calle.
+## Activaciones BTL
+Acciones en punto de venta, eventos, degustaciones, stands y experiencias de marca.
 ## Acciones y lanzamientos
-Lanzamientos, promociones, activaciones, sorteos, alianzas con influencers y prensa.
+Lanzamientos, promociones, sorteos, alianzas con influencers y prensa.
 ## Métricas y reportes
-Reporte mensual con resultados y recomendaciones para el mes siguiente.`),
+Reporte mensual con resultados y próximos pasos.`),
 S_('servicios','Cómo funciona',`## Un fee mensual fijo
 Pagás lo mismo todos los meses y sabés de antemano cuánto invertís en marketing.
 ## Pedidos sin presupuestos extra
@@ -576,7 +579,8 @@ S_('tener','A tener en cuenta',`- **Fee mensual:** el precio final funciona como
 - **Pedidos del mes:** los pedidos se planifican dentro del mes en curso y no se acumulan para meses siguientes.
 - **Revisiones:** {{rondas}} rondas de cambios por pieza.
 - **Contenido mensual:** el calendario de cada mes te llega la última semana del mes anterior. Tenés {{dias_feedback}} días hábiles para enviarnos feedback.
-- **Costos de terceros:** la inversión en anuncios (Meta, Google), las impresiones, los dominios, el hosting y las herramientas pagas se abonan aparte y no están incluidos en el fee.`),
+- **Branding:** el desarrollo de logo e identidad de marca no está incluido en el fee y se presupuesta aparte.
+- **Costos de terceros:** la inversión en anuncios (Meta, Google), las impresiones, la producción de vía pública y de activaciones, las sesiones con fotógrafo profesional, los dominios, el hosting y las herramientas pagas se abonan aparte y no están incluidos en el fee.`),
 S_('cierre','Sumemos a tu marca un equipo completo',`Si tenés dudas o querés ajustar algo, escribinos y lo charlamos.
 
 {{contacto}}`)]},
@@ -1315,7 +1319,7 @@ function renderLayout(L,txt,V,B,hd){
   const {pre,gs}=splitGroups(txt);const M=x=>md(x,V,B);
   const two=(x)=>{const i=x.indexOf(' · ');return i<0?['',x]:[x.slice(0,i),x.slice(i+3)]};
   switch(L){
-   case 'services':return `${pre?`<p class="lead">${hd(pre)}</p>`:''}<div class="svc-grid">${gs.map((g,i)=>`<div class="svc"><span class="no">${String(i+1).padStart(2,'0')}</span><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`;
+   case 'services':return `${pre?`<p class="lead">${hd(pre)}</p>`:''}<div class="svc-grid${gs.length>9?' many':''}">${gs.map((g,i)=>`<div class="svc"><span class="no">${String(i+1).padStart(2,'0')}</span><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`;
    case 'price':{const [lead,...rest]=pre.split(/\n\s*\n/);return `<span class="kick">Tu inversión</span><p class="lead">${hd(lead||'')}</p>${M(rest.join('\n\n'))}<div class="price-cards">${gs.map(g=>`<div><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`}
    case 'steps':return `${pre?M(pre):''}<div class="d-steps">${gs.map((g,i)=>{const [a,b]=two(g.h);return `<div><span class="n">${esc(a||String(i+1).padStart(2,'0'))}</span><h5>${hd(b)}</h5>${M(g.b)}</div>`}).join('')}</div>`;
    case 'timeline':return `${pre?M(pre):''}<div class="tline">${gs.map(g=>{let [a,b]=two(g.h);const pm=b.match(/^(.*?)\s*\(([^)]+)\)\s*$/);return `<div><span class="et">${esc(a)}</span><h5>${hd(pm?pm[1]:b)}${pm?`<span>${esc(pm[2])}</span>`:''}</h5>${M(g.b)}</div>`}).join('')}</div>`;
