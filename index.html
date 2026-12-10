@@ -82,7 +82,8 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .ccr input,.ccr select,.ccr textarea{width:100%;font-size:14px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--sf);min-height:40px}
 .ccr textarea{min-height:64px;height:64px;resize:vertical;line-height:1.4}
 .ccr-1{display:grid;grid-template-columns:150px 116px 140px 170px minmax(0,1fr) auto;gap:8px;align-items:center}
-.ccr-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ccr-2 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
+.ccr-2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.ccr-ins{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.ccr-ins a{font-size:11.5px;background:var(--soft,#f3efe9);border-radius:999px;padding:2px 9px;color:var(--ink);text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orto{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:12px;max-height:260px;overflow:auto;font-size:13.5px}.orto .or{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.orto .or:last-child{border-bottom:0}.orto .or s{color:#c0392b;text-decoration-color:#c0392b}.orto .or em{color:var(--mut);font-style:normal;font-size:12.5px;flex-basis:100%}.orto button{font:inherit;font-size:12.5px;border:1.5px solid var(--line);background:var(--sf);border-radius:999px;padding:2px 10px;cursor:pointer}.orto button.ok{border-color:var(--brand);color:var(--brand);font-weight:600}.ccr-2 label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
 .ccr-img{display:flex;gap:6px;overflow-x:auto}.ccr-img img{height:90px;border-radius:8px;display:block}
 .ccsteps{margin:0 0 14px;padding-left:20px;font-size:13.5px;color:var(--mut);line-height:1.6}.ccsteps b{color:var(--ink)}
 .ccr-a{display:flex;gap:4px;align-items:center}
@@ -351,6 +352,8 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 .cob-who h5{margin:0 0 6px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--pri)}
 .cob-who b{font-size:15px;color:var(--dk)}
 .cob-total{display:flex;justify-content:space-between;align-items:center;background:var(--pri);color:#fff;border-radius:22px;padding:24px 30px;margin:8px 0 24px}
+.cob-tc{margin:-12px 0 20px;font-size:12px;color:var(--mu)}
+.inv-nota{font-size:12px;opacity:.8;margin-top:10px}
 .cob-total span{font-size:13px;line-height:1.5}
 .cob-total b{font-size:42px;letter-spacing:-.04em;line-height:1}
 .cob-pay2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -428,14 +431,18 @@ div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const money=n=>'$'+Number(n||0).toLocaleString('es-AR',{maximumFractionDigits:0});
+const fmtNum=n=>Number(n||0).toLocaleString('es-AR',{maximumFractionDigits:0});
+const money=(n,cur='ARS')=>{if(n&&typeof n==='object'){const ks=['USD','ARS'].filter(k=>n[k]);return ks.length?ks.map(k=>money(n[k],k)).join(' + '):'$0'}return (cur==='USD'?'US$ ':'$')+fmtNum(n)};
+const CURS=[['USD','USD (dólares)'],['ARS','ARS (pesos)']];
+const curP=p=>p?.moneda||(p&&(p.numero||p.items?.length)?'ARS':'USD'); // los presupuestos viejos quedaron en pesos
+const curSel=(id,v,cls='')=>`<select ${id?`id="${id}"`:''} class="${cls}" aria-label="Moneda">${CURS.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;
 const today=()=>new Date().toISOString().slice(0,10);
 const addDays=(iso,d)=>{const t=new Date((iso||today())+'T12:00:00');t.setDate(t.getDate()+Number(d||0));return t.toISOString().slice(0,10)};
 const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-09-3';
+const APP_V='2026-12-10-1';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -501,12 +508,76 @@ Te mandamos el acuerdo de trabajo para firmar y abonás la seña o el primer mes
 Te llega la guía de bienvenida con el cuestionario de marca y hacemos la reunión de inicio para conocer tu proyecto a fondo.
 ## 04 · Manos a la obra
 Arrancamos con la estrategia y el primer calendario de contenido.`),
-S_('tener','A tener en cuenta',`- **Medios de pago:** transferencia bancaria o billetera virtual, en pesos argentinos.
+S_('tener','A tener en cuenta',`- **Medios de pago:** transferencia bancaria o billetera virtual. Los precios están expresados en {{moneda}}; si pagás en pesos argentinos, se toma el tipo de cambio del día en que se realiza el pago.
 - **Revisiones:** {{rondas}} rondas de cambios por pieza. Los cambios extra o pedidos fuera de alcance se cotizan aparte.
 - **Contenido mensual:** el calendario de cada mes te llega la última semana del mes anterior. Tenés {{dias_feedback}} días hábiles para enviarnos feedback y después dejamos todo programado.
 - **Actualización:** los servicios mensuales se ajustan cada {{ajuste_meses}} meses según la inflación (IPC del INDEC) del período, con aviso previo.
 - **Pauta publicitaria:** la inversión en anuncios se paga directo a la plataforma (Meta, Google) y no está incluida en los honorarios.`),
 S_('cierre','Estás a un paso de potenciar tu marca',`Si tenés dudas o querés ajustar algo, escribinos y lo charlamos.
+
+{{contacto}}`)]},
+
+propuesta360:{nombre:'Propuesta 360',desc:'Todos los servicios con un fee mensual',modo:'paginas',nuevo:true,usa:['cliente','presupuesto'],secciones:[
+S_('hola','¡Hola, {{cliente_contacto}}!',`Esta es una propuesta 360: un equipo creativo y de marketing completo, dedicado a tu marca todos los meses, por un fee mensual fijo.
+
+En lugar de cotizar pieza por pieza, sumás a pandito como tu área de marketing y diseño. Vos nos contás qué necesitás y nosotros lo hacemos, sin presupuestos nuevos cada vez.`),
+S_('somos','Todo lo que incluye',`Durante el mes podés pedirnos cualquiera de estos servicios, en la cantidad y la combinación que tu marca necesite.
+
+## Estrategia y planificación
+Diagnóstico de marca, plan de marketing, objetivos mensuales y calendario de contenido.
+## Branding e identidad
+Logo, manual de marca, paleta, tipografías, tono de voz y aplicaciones.
+## Diseño para redes
+Posteos, carruseles, historias, portadas de reels, destacadas y plantillas.
+## Gestión de redes y comunidad
+Copy, programación, respuesta de mensajes y comentarios, y crecimiento de la cuenta.
+## Foto y video
+Producción y edición de fotos, reels, videos cortos y contenido para campañas.
+## Publicidad digital
+Campañas en Meta Ads y Google Ads: estrategia, piezas, segmentación y optimización.
+## Email marketing y automatizaciones
+Newsletters, secuencias automáticas, bases de contactos y WhatsApp Business.
+## Web, landing pages y e-commerce
+Diseño, mantenimiento y mejoras del sitio y la tienda online.
+## Diseño gráfico e impresos
+Packaging, etiquetas, cartelería, menús, folletos, papelería y piezas para eventos.
+## Acciones y lanzamientos
+Lanzamientos, promociones, activaciones, sorteos, alianzas con influencers y prensa.
+## Métricas y reportes
+Reporte mensual con resultados y recomendaciones para el mes siguiente.`),
+S_('servicios','Cómo funciona',`## Un fee mensual fijo
+Pagás lo mismo todos los meses y sabés de antemano cuánto invertís en marketing.
+## Pedidos sin presupuestos extra
+Durante el mes podés pedir lo que necesites de gráfica o de acciones de marketing, dentro de lo que el equipo puede producir en ese período.
+## Prioridades del mes
+Al comenzar cada mes definimos juntos los objetivos y las prioridades, y organizamos los pedidos en el calendario.
+## Un equipo que ya conoce tu marca
+Estrategia, diseño, contenido y pauta a cargo del mismo equipo, con un solo canal de contacto.`),
+S_('inversion','Inversión',`Un área de marketing y diseño completa, por menos de lo que cuesta sumar una sola persona a tu equipo.
+
+{{inversion}}
+
+## Forma de pago
+{{forma_pago}}
+## Inicio estimado
+{{fecha_inicio}}
+## Vigencia
+{{vigencia_dias}} días desde el {{fecha}} (hasta el {{fecha_vto}}). {{nota_iva}}`),
+S_('pasos','Próximos pasos',`## 01 · Aprobación
+Nos confirmás la propuesta por escrito dentro de su vigencia.
+## 02 · Acuerdo y primer fee
+Firmamos el acuerdo de trabajo y abonás el primer mes para reservar tu lugar en la agenda.
+## 03 · Kick-off
+Hacemos la reunión de inicio, definimos objetivos y armamos el plan del primer mes.
+## 04 · Manos a la obra
+Arrancamos con la estrategia, el calendario de contenido y las primeras acciones.`),
+S_('tener','A tener en cuenta',`- **Fee mensual:** el precio final funciona como un fee mensual. Durante el mes podés pedirnos todo lo que quieras de gráfica o de acciones de marketing, sin presupuestos aparte, y lo organizamos según las prioridades que definimos juntos.
+- **Medios de pago:** transferencia bancaria o billetera virtual. Los precios están expresados en {{moneda}}; si pagás en pesos argentinos, se toma el tipo de cambio del día en que se realiza el pago.
+- **Pedidos del mes:** los pedidos se planifican dentro del mes en curso y no se acumulan para meses siguientes.
+- **Revisiones:** {{rondas}} rondas de cambios por pieza.
+- **Contenido mensual:** el calendario de cada mes te llega la última semana del mes anterior. Tenés {{dias_feedback}} días hábiles para enviarnos feedback.
+- **Costos de terceros:** la inversión en anuncios (Meta, Google), las impresiones, los dominios, el hosting y las herramientas pagas se abonan aparte y no están incluidos en el fee.`),
+S_('cierre','Sumemos a tu marca un equipo completo',`Si tenés dudas o querés ajustar algo, escribinos y lo charlamos.
 
 {{contacto}}`)]},
 
@@ -520,7 +591,7 @@ S_('c3','3. Plazo',`Este acuerdo rige desde el {{fecha_inicio}}. Los servicios m
 S_('c4','4. Honorarios',`{{inversion}}
 
 Los honorarios de los servicios mensuales se actualizan cada {{ajuste_meses}} meses según la variación del Índice de Precios al Consumidor (IPC) publicada por el INDEC para el período, con un aviso previo de 15 días. {{nota_iva}}`),
-S_('c5','5. Forma y medios de pago',`{{forma_pago}}. Los servicios mensuales se abonan por adelantado, del 1 al 10 de cada mes. Los pagos se realizan por transferencia bancaria o billetera virtual a: {{datos_pago}}.
+S_('c5','5. Forma y medios de pago',`{{forma_pago}}. Los servicios mensuales se abonan por adelantado, del 1 al 10 de cada mes. Los pagos se realizan por transferencia bancaria o billetera virtual a: {{datos_pago}}. Los honorarios están expresados en {{moneda}}; si EL CLIENTE paga en pesos argentinos, se toma el tipo de cambio del día en que se realiza el pago.
 
 Si un pago se demora más de 10 días corridos desde su vencimiento, PANDITO puede suspender los servicios hasta que se regularice, sin que eso genere responsabilidad de su parte.`),
 S_('c6','6. Obligaciones de EL CLIENTE',`- Entregar en tiempo y forma el material, la información y los accesos necesarios para cada trabajo.
@@ -633,9 +704,9 @@ S_('gracias','Seguimos creciendo juntos',`Si querés que revisemos algún númer
 calendario:{nombre:'Calendario de contenido',desc:'Las piezas del mes con sus diseños',modo:'calendario',usa:['cliente'],secciones:[
 S_('nota','Para tener en cuenta',`Tenés {{dias_feedback}} días hábiles para mandarnos tu feedback. Después ajustamos y dejamos todo programado.`)]}
 };
-const TPL_ORDER=['propuesta','acuerdo','bienvenida','cobro','cierre','metricas','calendario'];
+const TPL_ORDER=['propuesta','propuesta360','acuerdo','bienvenida','cobro','cierre','metricas','calendario'];
 const isNuevo=k=>!!TPL[k]?.nuevo;
-const COVER={propuesta:'dark',bienvenida:'light',cierre:'dark',metricas:'light'};
+const COVER={propuesta:'dark',propuesta360:'dark',bienvenida:'light',cierre:'dark',metricas:'light'};
 
 /* ================= estado ================= */
 const S={metricas:{},calendarios:{},clientes:{},proyectos:{},presupuestos:{},avances:{},plantillas:{},config:{},eventos:{},notion:null,cal:null,ready:false,db:null,assets:null,user:null,me:null,downloads:null,tab:'inicio',detail:null,doc:{tpl:'propuesta',cli:'',pre:'',modo:'todo',periodo:'',numero:'',npre:'',ym:'',nc:(()=>{try{return JSON.parse(localStorage.getItem('pandito-nuevo-cliente')||'{}')}catch(e){return {}}})()},editTpl:'propuesta'};
@@ -645,14 +716,42 @@ const marca=()=>({...DEF_MARCA,...(S.config.marca||{})});
 const arr=c=>Object.entries(S[c]).map(([id,v])=>({id,...v}));
 const cliName=id=>S.clientes[id]?.nombre||'Sin cliente';
 
+/* ---- avisos por mail a los socios ---- */
+const QUIEN_K='pandito-quien';
+const quien=()=>{try{return localStorage.getItem(QUIEN_K)||''}catch(e){return ''}};
+const sociosNom=()=>{const n=(est().socios||[]).map(x=>(x.nombre||'').trim().split(/\s+/)[0]).filter(Boolean);return n.length?n:['Vicky','Julián','Lautaro']};
+function pedirQuien(){modal(`<h2>¿Quién está usando la web?</h2><p class="sub" style="margin-top:0">Lo usamos para avisarle al resto del equipo por mail quién hizo cada cambio. Queda guardado en esta compu.</p><div class="row" style="gap:10px;flex-wrap:wrap">${sociosNom().map(n=>`<button type="button" class="btn" data-quien="${esc(n)}">${esc(n)}</button>`).join('')}</div>`);
+  document.querySelectorAll('[data-quien]').forEach(b=>b.addEventListener('click',()=>{try{localStorage.setItem(QUIEN_K,b.dataset.quien)}catch(e){}closeModal();whoBar();toast('Listo, '+b.dataset.quien)}))}
+function whoBar(){const w=$('#who');if(!w)return;w.innerHTML=`<a href="#" id="quien" style="color:#fbfbfb;opacity:.8;margin-right:14px" title="Cambiar">${quien()?'Sos '+esc(quien()):'¿Quién sos?'}</a><a href="#" id="salir" style="color:#fbfbfb">Salir</a>`;
+  $('#quien').addEventListener('click',e=>{e.preventDefault();pedirQuien()});
+  $('#salir').addEventListener('click',async e=>{e.preventDefault();avisoFlush();await sb.auth.signOut();location.reload()})}
+function cambioDesc(col,id,d){d=d||{};const cn=x=>S.clientes[x]?.nombre||'';const ymL=x=>x?MES[+x.slice(5)-1]+' '+x.slice(0,4):'';
+  switch(col){case 'clientes':return 'Ficha de '+(d.nombre||'un cliente');
+   case 'presupuestos':return `Presupuesto ${d.numero||''}${cn(d.clienteId)?' · '+cn(d.clienteId):''}`;
+   case 'calendarios':return `Calendario de contenido · ${cn(d.cli)||id.split('_')[0]} · ${ymL(d.ym||id.split('_')[1])}`;
+   case 'metricas':return `Métricas · ${cn(d.cli)||id.split('_')[0]} · ${ymL(d.ym||id.split('_')[1])}`;
+   case 'eventos':return 'Evento del calendario'+(d.titulo?': '+d.titulo:'');
+   case 'plantillas':return 'Plantilla '+(TPL[id]?.nombre||id);
+   case 'config':return id==='estudio'?'Ajustes del estudio':id==='marca'?'Identidad visual de los documentos':'';
+   default:return ''}}
+const AV={q:[],t:0};
+function aviso(accion,col,id,d){if(col==='config'&&id==='notion')return;const que=cambioDesc(col,id,d);if(!que)return;
+  const k=accion+'|'+col+'|'+id;if(!AV.q.some(x=>x.k===k))AV.q.push({k,accion,que});clearTimeout(AV.t);AV.t=setTimeout(avisoFlush,90e3)}
+function avisoFlush(){clearTimeout(AV.t);if(!AV.q.length||!S.session)return;const items=AV.q.splice(0);
+  const body=JSON.stringify({quien:quien()||'Alguien del equipo',cambios:items.map(x=>({accion:x.accion,que:x.que})),url:location.origin+location.pathname});
+  sb.auth.getSession().then(({data})=>{const t=data?.session?.access_token;if(!t)return;fetch(SB_URL+'/functions/v1/avisos',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+t,apikey:SB_KEY},body}).catch(()=>{})}).catch(()=>{})}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')avisoFlush()});
 async function save(col,id,data){
+  const nuevo=!S[col]?.[id];
   const {error}=await S.sb.from('registros').upsert({coleccion:col,id,data,actualizado:new Date().toISOString()});
   if(error){toast('No se pudo guardar: '+error.message);throw error}
+  aviso(nuevo?'creó':'editó',col,id,data);
   S[col][id]=data;if(!$('#mod'))render();else S.dirty=true;
 }
 async function del(col,id){
   const {error}=await S.sb.from('registros').delete().eq('coleccion',col).eq('id',id);
   if(error){toast('No se pudo borrar: '+error.message);return}
+  aviso('borró',col,id,S[col][id]);
   delete S[col][id];render();
 }
 
@@ -675,17 +774,18 @@ function render(){
   fillBlobs(document);
 }
 const after={};
-after.clientes=()=>{document.querySelectorAll('.ab').forEach(i=>i.addEventListener('change',async()=>{const c=S.clientes[i.dataset.ab];if(!c)return;try{await save('clientes',i.dataset.ab,{...c,abono:i.value===''?'':Number(i.value)});toast('Abono actualizado')}catch(e){}}));const q=$('#cq'),e=$('#ce');if(!q)return;const f=()=>{S.cq=q.value;S.ce=e.value;const t=q.value.trim().toLowerCase();document.querySelectorAll('tr[data-q]').forEach(r=>{r.hidden=!(r.dataset.q.includes(t)&&(!e.value||r.dataset.e===e.value))})};q.addEventListener('input',f);e.addEventListener('change',f);f()};
+after.clientes=()=>{document.querySelectorAll('.ab').forEach(i=>i.addEventListener('change',async()=>{const c=S.clientes[i.dataset.ab];if(!c)return;try{await save('clientes',i.dataset.ab,{...c,abono:i.value===''?'':Number(i.value),abonoMoneda:c.abonoMoneda||abonoCur({id:i.dataset.ab,...c})});toast('Abono actualizado')}catch(e){}}));document.querySelectorAll('[data-abm]').forEach(i=>i.addEventListener('change',async()=>{const id=i.dataset.abm,c=S.clientes[id];if(!c)return;const a=abonoOf({id,...c});try{await save('clientes',id,{...c,abono:c.abono===undefined||c.abono===''?(a||''):c.abono,abonoMoneda:i.value});toast('Moneda del abono actualizada')}catch(e){}}));const q=$('#cq'),e=$('#ce');if(!q)return;const f=()=>{S.cq=q.value;S.ce=e.value;const t=q.value.trim().toLowerCase();document.querySelectorAll('tr[data-q]').forEach(r=>{r.hidden=!(r.dataset.q.includes(t)&&(!e.value||r.dataset.e===e.value))})};q.addEventListener('input',f);e.addEventListener('change',f);f()};
 
 /* ================= cobros ================= */
 const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const ymNow=()=>today().slice(0,7);
 const ymLabel=ym=>{const[y,m]=ym.split('-');return MESC[+m-1]+' '+y.slice(2)};
 function lastMonths(n){const out=[];const d=new Date(today()+'T12:00:00');d.setDate(1);for(let i=0;i<n;i++){out.unshift(d.toISOString().slice(0,7));d.setMonth(d.getMonth()-1)}return out}
+function abonoCur(c){if(c.abono!==undefined&&c.abono!==''&&c.abono!==null)return c.abonoMoneda||'ARS';const p=arr('presupuestos').find(p=>p.clienteId===c.id&&p.estado==='aprobado');return curP(p)}
 function abonoOf(c){if(c.abono!==undefined&&c.abono!==''&&c.abono!==null)return +c.abono||0;return arr('presupuestos').filter(p=>p.clienteId===c.id&&p.estado==='aprobado').reduce((s,p)=>s+tot(p).m,0)}
 const isPaid=(c,ym)=>!!c.pagos?.[ym];
 const PAY_START='2026-12';
-function cobrosMes(ym){const cl=arr('clientes').filter(c=>c.estado==='activo'||abonoOf(c)>0);let tot_=0,cob=0;cl.forEach(c=>{const a=abonoOf(c);tot_+=a;if(isPaid(c,ym))cob+=a});return{cl,tot:tot_,cob,falta:tot_-cob}}
+function cobrosMes(ym){const cl=arr('clientes').filter(c=>c.estado==='activo'||abonoOf(c)>0);const tot_={},cob={},falta={};cl.forEach(c=>{const a=abonoOf(c),k=abonoCur(c);tot_[k]=(tot_[k]||0)+a;if(isPaid(c,ym))cob[k]=(cob[k]||0)+a;else falta[k]=(falta[k]||0)+a});const any=o=>Object.values(o).some(v=>v>0);return{cl,tot:tot_,cob,falta,hay:any(tot_)}}
 function payBtn(c,ym){const on=isPaid(c,ym),tracked=ym>=PAY_START&&ym>=(c.inicio||'').slice(0,7),late=!on&&tracked&&ym<ymNow();return `<button class="pay ${on?'on':late?'late':''}" data-pay="${esc(c.id)}" data-m="${ym}" aria-pressed="${on}" title="${on?'Cobrado el '+fShort(c.pagos[ym].fecha||''):'Marcar como cobrado'}">${on?'✓ Cobrado':late?'Debe':tracked?'Pendiente':'—'}</button>`}
 async function togglePay(id,ym){const c=S.clientes[id];if(!c)return;const pg={...(c.pagos||{})};if(pg[ym])delete pg[ym];else pg[ym]={fecha:today(),monto:abonoOf({id,...c})};await save('clientes',id,{...c,pagos:pg})}
 /* ================= notion ================= */
@@ -772,9 +872,9 @@ function vInicio(){
    ${ccCard()}
   </div>
   <div class="grid g2" style="margin-top:16px">
-   <div class="card"><h2>Cobros pendientes de ${MES[+ym.slice(5)-1]}</h2>${pend.length?pend.map(c=>`<div class="li"><div><div class="t" style="cursor:pointer" data-cli="${esc(c.id)}">${esc(c.nombre)}</div><div class="m">${money(abonoOf(c))} por mes</div></div>${payBtn(c,ym)}</div>`).join(''):`<p class="empty">${cm.tot>0?'¡Todo cobrado este mes!':'Cargá el abono mensual de cada marca en Clientes para ver qué falta cobrar.'}</p>`}</div>
+   <div class="card"><h2>Cobros pendientes de ${MES[+ym.slice(5)-1]}</h2>${pend.length?pend.map(c=>`<div class="li"><div><div class="t" style="cursor:pointer" data-cli="${esc(c.id)}">${esc(c.nombre)}</div><div class="m">${money(abonoOf(c),abonoCur(c))} por mes</div></div>${payBtn(c,ym)}</div>`).join(''):`<p class="empty">${cm.hay?'¡Todo cobrado este mes!':'Cargá el abono mensual de cada marca en Clientes para ver qué falta cobrar.'}</p>`}</div>
    <div class="card"><div class="row between"><h2 style="margin:0">Próximos eventos</h2><button class="btn sm ghost" data-tabgo="calendario">Ver calendario</button></div>${prox.length?prox.map(evRow).join(''):'<p class="empty">Nada agendado en los próximos 30 días.</p>'}
-   ${pe.length?`<h3 style="margin-top:18px">Presupuestos esperando respuesta</h3>${pe.map(p=>`<div class="li" style="cursor:pointer" data-pre="${esc(p.id)}"><div><div class="t">${esc(p.numero)} · ${esc(cliName(p.clienteId))}</div><div class="m">${money(tot(p).m)}/mes</div></div><span class="pill st-enviado">enviado</span></div>`).join('')}`:''}</div>
+   ${pe.length?`<h3 style="margin-top:18px">Presupuestos esperando respuesta</h3>${pe.map(p=>`<div class="li" style="cursor:pointer" data-pre="${esc(p.id)}"><div><div class="t">${esc(p.numero)} · ${esc(cliName(p.clienteId))}</div><div class="m">${money(tot(p).m,curP(p))}/mes</div></div><span class="pill st-enviado">enviado</span></div>`).join('')}`:''}</div>
   </div>`;
 }
 
@@ -809,6 +909,7 @@ const EJES=['Posicionamiento','Contenido informativo','Clientes nuevos'];
 const ccStep=x=>{const it=x?.items||[];if(!it.length)return 'sin armar';const nN=it.filter(i=>i.np).length,nD=it.filter(i=>(i.imgs||[]).length).length;
   if(x.enviado)return 'enviado al cliente '+fShort(x.enviado);if(nD)return `${nD}/${it.length} con diseño`;if(nN)return `${nN}/${it.length} en Notion`;return `${it.length} ${it.length===1?'pieza':'piezas'} · falta pasar a Notion`};
 // Tarjetas internas del equipo (links de Drive, calendario): no son piezas para el cliente
+const ccLinks=t=>{const u=[...new Set((String(t||'').match(/https?:\/\/[^\s<>"']+/g)||[]).map(x=>x.replace(/[.,;:!?)]+$/,'')))].filter(x=>safeUrl(x));return u.length?`<span class="ccr-ins">${u.map(x=>`<a href="${esc(x)}" target="_blank" rel="noopener" title="${esc(x)}">${esc(x.replace(/^https?:\/\/(www\.)?/,'').slice(0,40))}</a>`).join('')}</span>`:''};
 const ccEquipo=r=>!r.tipo&&!r.copy&&!r.fecha&&!r.placas;
 const ccCall=async body=>{const {data,error}=await S.sb.functions.invoke('notion-contenido',{body});if(error||!data||data.error)throw error||data;return data};
 async function ccTraer(cliId,ym,rows){
@@ -832,24 +933,44 @@ function formCal(cliId,ym){
   const actHtml=(r,i)=>`${r.estado?`<span class="pill" title="Estado en Notion">${esc(r.estado)}</span>`:''}${safeUrl(r.link||'')?`<a class="btn sm ghost" href="${esc(r.link)}" target="_blank" rel="noopener" title="Abrir la carpeta de Drive con la pieza">Drive</a>`:''}${r.np?`<a class="btn sm ghost" href="${esc(nUrl(r.np))}" target="_blank" rel="noopener" title="Abrir la tarjeta en Notion">Notion</a>`:''}${r.fecha?`<a class="btn sm ghost" href="${esc(ccGcal(r,cli))}" target="_blank" rel="noopener" title="Invitar al cliente a esta publicación en Google Calendar">Google Calendar</a>`:''}<button type="button" class="x" data-rm="${i}" aria-label="Quitar pieza">×</button>`;
   const rowHtml=(r,i)=>`<div class="ccr" data-i="${i}">
    <div class="ccr-1"><input type="date" data-k="fecha" value="${esc(r.fecha||'')}" aria-label="Fecha"><input type="time" data-k="hora" value="${esc(r.hora||'')}" aria-label="Hora"><select data-k="tipo" aria-label="Tipo">${['',...TIPOS_PIEZA,...(r.tipo&&!TIPOS_PIEZA.includes(r.tipo)?[r.tipo]:[])].map(t=>`<option value="${esc(t)}" ${t===(r.tipo||'')?'selected':''}>${esc(t||'Tipo')}</option>`).join('')}</select><input data-k="eje" list="cc_ejes" value="${esc(r.eje||'')}" placeholder="Eje de contenido" aria-label="Eje de contenido"><input data-k="nombre" value="${esc(r.nombre||'')}" placeholder="Título de la pieza" aria-label="Título"><span class="ccr-a">${actHtml(r,i)}</span></div>
-   <div class="ccr-2"><label>Textos de las placas<textarea data-k="placas" placeholder="Slide 1: …&#10;Slide 2: …">${esc(r.placas||'')}</textarea></label><label>Caption (copy del posteo)<textarea data-k="copy" placeholder="Texto que acompaña la publicación">${esc(r.copy||'')}</textarea></label></div>
+   <div class="ccr-2"><label>Textos de las placas<textarea data-k="placas" placeholder="Slide 1: …&#10;Slide 2: …">${esc(r.placas||'')}</textarea></label><label>Caption (copy del posteo)<textarea data-k="copy" placeholder="Texto que acompaña la publicación">${esc(r.copy||'')}</textarea></label><label>Inspo / referencias para diseño<textarea data-k="inspo" placeholder="Pegá links de videos, posteos, Pinterest… o escribí la idea">${esc(r.inspo||'')}</textarea>${ccLinks(r.inspo)}</label></div>
    ${(r.imgs||[]).length?`<div class="ccr-img">${r.imgs.map(p=>`<img data-blob="${esc(p)}" alt="">`).join('')}</div>`:''}</div>`;
   const draw=()=>{$('#cc_rows').innerHTML=rows.length?rows.map(rowHtml).join(''):'<p class="empty">Todavía no hay piezas. Tocá “+ Pieza” para cargar la primera.</p>';$('#cc_n').textContent=rows.length?`${rows.length} ${rows.length===1?'pieza':'piezas'}`:'';fillBlobs($('#cc_rows'))};
   const x=S.calendarios[key()]||{};
   const pend=()=>rows.filter(r=>!r.np&&(r.nombre||r.copy||r.placas)).length;
   modal(`<h2>Calendario de contenido · ${esc(cli.nombre)}</h2>
-   <ol class="ccsteps"><li><b>Planificar</b> el mes acá: título, tipo, textos de las placas y caption.</li><li><b>Pasar a Notion</b>: crea las tarjetas en el planificador de la marca (los textos de las placas van como comentario).</li><li>Cuando las placas estén diseñadas en Notion, <b>traer los diseños</b>.</li><li><b>Mandar al cliente</b>: PDF con los diseños o Google Calendar.</li></ol>
+   <ol class="ccsteps"><li><b>Planificar</b> el mes acá: título, tipo, textos de las placas y caption.</li><li><b>Pasar a Notion</b>: crea las tarjetas en el planificador de la marca (los textos de las placas y la inspo van como comentario).</li><li>Cuando las placas estén diseñadas en Notion, <b>traer los diseños</b>.</li><li><b>Mandar al cliente</b>: PDF con los diseños o Google Calendar.</li></ol>
    <div class="row" style="align-items:flex-end;margin-bottom:12px"><label class="f">Mes<input type="month" id="cc_m" value="${esc(ym)}"></label>
-   <button type="button" class="btn ghost" id="cc_add">+ Pieza</button>
+   <button type="button" class="btn ghost" id="cc_add">+ Pieza</button><button type="button" class="btn ghost" id="cc_orto" title="Revisa ortografía y tipeo de títulos, placas y captions">Revisar ortografía</button>
    ${cli.notion?`<button type="button" class="btn" id="cc_up">Pasar a Notion</button><button type="button" class="btn" id="cc_nt">Traer diseños de Notion</button>`:`<span class="m" style="color:var(--mut);font-size:13px">Cargá el ID del planificador de Notion en la ficha de la marca para pasar las piezas a Notion.</span>`}
    <span id="cc_n" class="m" style="color:var(--mut);font-size:13px"></span></div>
    <datalist id="cc_ejes">${EJES.map(e=>`<option value="${esc(e)}">`).join('')}</datalist>
+   <div id="cc_orres" class="orto" hidden></div>
    <div id="cc_rows" class="ccrows"></div>
    <label class="row" style="gap:8px;font-size:14px;cursor:pointer;margin-top:12px"><input type="checkbox" id="cc_env" ${x.enviado?'checked':''} style="width:18px;height:18px;accent-color:var(--brand)"> Ya se lo mandamos al cliente</label>
    <div class="row between mfoot"><span class="row"><button type="button" class="btn" id="cc_pdf">PDF para el cliente</button><button type="button" class="btn ghost" id="cc_ics" title="El cliente lo importa en Google Calendar › Configuración › Importar">Archivo para Google Calendar</button></span><span class="row"><button type="button" class="btn ghost" data-close>Cerrar</button><button type="button" class="btn pri" id="cc_save">Guardar</button></span></div>`);
-  $('#mod .card').classList.add('wide');
+  $('#mod .card').classList.add('wide');$('#mod .card').setAttribute('lang','es');$('#mod .card').setAttribute('spellcheck','true');
   draw();
-  const clean=r=>{const o={fecha:r.fecha||'',hora:r.hora||'',tipo:r.tipo||'',eje:r.eje||'',nombre:r.nombre||'',placas:r.placas||'',copy:r.copy||''};['np','placasEnv','estado','link'].forEach(k=>{if(r[k])o[k]=r[k]});if((r.imgs||[]).length)o.imgs=r.imgs;return o};
+  let OR=[];
+  const ORF=[['nombre','Título'],['placas','Placas'],['copy','Caption']];
+  const orDraw=()=>{const el=$('#cc_orres');if(!OR.length){el.innerHTML='<b>Sin errores de ortografía ni de tipeo.</b>';return}
+    el.innerHTML=`<b>${OR.length} ${OR.length===1?'cosa para revisar':'cosas para revisar'}</b>`+OR.map((o,n)=>`<div class="or"><span>Pieza ${o.i+1} · ${esc(o.l)}:</span> <s>${esc(o.bad)}</s>${o.reps.map((v,j)=>`<button type="button" class="ok" data-or="${n}" data-rep="${j}">${esc(v)}</button>`).join('')}<button type="button" data-orx="${n}">Ignorar</button><em>${esc(o.msg)}</em></div>`).join('')};
+  $('#cc_orto').addEventListener('click',async e=>{const b=e.target;const segs=[];let txt='';
+    rows.forEach((r,i)=>ORF.forEach(([k,l])=>{const v=r[k]||'';if(!v.trim())return;segs.push({i,k,l,start:txt.length,len:v.length});txt+=v+'\n\n'}));
+    if(!segs.length){toast('Todavía no hay textos para revisar');return}
+    b.disabled=true;b.textContent='Revisando…';
+    try{const r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:txt,language:'es',disabledRules:'WHITESPACE_RULE'})});if(!r.ok)throw r.status;const j=await r.json();
+      OR=(j.matches||[]).map(m=>{const sg=segs.find(x=>m.offset>=x.start&&m.offset+m.length<=x.start+x.len);if(!sg)return null;return{i:sg.i,k:sg.k,l:sg.l,off:m.offset-sg.start,len:m.length,bad:txt.substr(m.offset,m.length),msg:m.message||'',reps:(m.replacements||[]).slice(0,3).map(x=>x.value)}}).filter(o=>o&&o.bad.trim());
+      $('#cc_orres').hidden=false;orDraw()}
+    catch(err){toast('No se pudo revisar la ortografía ahora. Probá de nuevo en un rato.')}
+    b.disabled=false;b.textContent='Revisar ortografía'});
+  $('#cc_orres').addEventListener('click',e=>{const x=e.target.closest('[data-orx]');if(x){OR.splice(+x.dataset.orx,1);orDraw();return}
+    const a=e.target.closest('[data-or]');if(!a)return;const o=OR[+a.dataset.or],nv=o.reps[+a.dataset.rep];const r=rows[o.i];if(!r)return;const v=r[o.k]||'';
+    if(v.substr(o.off,o.len)!==o.bad){toast('Ese texto cambió. Tocá “Revisar ortografía” de nuevo.');return}
+    r[o.k]=v.slice(0,o.off)+nv+v.slice(o.off+o.len);const d=nv.length-o.len;
+    OR.forEach(q=>{if(q!==o&&q.i===o.i&&q.k===o.k&&q.off>o.off)q.off+=d});OR.splice(+a.dataset.or,1);
+    const f=document.querySelector(`.ccr[data-i="${o.i}"] [data-k="${o.k}"]`);if(f)f.value=r[o.k];S.formChanged=true;orDraw()});
+  const clean=r=>{const o={fecha:r.fecha||'',hora:r.hora||'',tipo:r.tipo||'',eje:r.eje||'',nombre:r.nombre||'',placas:r.placas||'',copy:r.copy||''};['np','placasEnv','estado','link','inspo','inspoEnv'].forEach(k=>{if(r[k])o[k]=r[k]});if((r.imgs||[]).length)o.imgs=r.imgs;return o};
   const persist=async(quiet)=>{const cur=S.calendarios[key()]||{};const env=$('#cc_env').checked;const data={...cur,cli:cliId,ym,items:rows.map(clean),enviado:env?(cur.enviado||today()):'',at:new Date().toISOString()};
     await save('calendarios',key(),data);S.formChanged=false;if(!quiet)toast('Calendario guardado')};
   $('#cc_rows').addEventListener('input',e=>{const r=e.target.closest('.ccr');if(!r||!e.target.dataset.k)return;const it=rows[+r.dataset.i];it[e.target.dataset.k]=e.target.value;if(/fecha|hora|tipo|nombre/.test(e.target.dataset.k)){const a=r.querySelector('.ccr-a');if(a)a.innerHTML=actHtml(it,+r.dataset.i)}});
@@ -857,15 +978,20 @@ function formCal(cliId,ym){
   $('#cc_add').addEventListener('click',()=>{const last=rows.at(-1);rows.push({fecha:last?.fecha||`${ym}-01`,hora:'',tipo:'',eje:'',nombre:'',placas:'',copy:''});S.formChanged=true;draw();$('#cc_rows .ccr:last-child [data-k=nombre]')?.focus()});
   $('#cc_m').addEventListener('change',async e=>{const nv=e.target.value;if(!nv)return;if(S.formChanged)try{await persist(true)}catch(err){return}formCal(cliId,nv)});
   const call=ccCall;
-  $('#cc_up')?.addEventListener('click',async e=>{const b=e.target;const n=pend();
-    if(!n){toast(rows.length?'Todas las piezas ya están en Notion. Los cambios de ahora en más, hacelos en Notion.':'Cargá al menos una pieza');return}
-    confirmBox(`Se van a crear ${n} ${n===1?'tarjeta':'tarjetas'} en el planificador de ${cli.nombre} (${MES[+ym.slice(5)-1]}). Las piezas que ya están en Notion no se tocan.`,async()=>{
+  const comb=r=>[r.placas,r.inspo&&('Inspo / referencias:\n'+r.inspo)].filter(x=>x&&x.trim()).join('\n\n');
+  const inspoPend=()=>rows.filter(r=>r.np&&(r.inspo||'').trim()&&r.inspo!==r.inspoEnv);
+  $('#cc_up')?.addEventListener('click',async e=>{const b=e.target;const n=pend(),ins=inspoPend();
+    if(!n&&!ins.length){toast(rows.length?'Todas las piezas ya están en Notion. Los cambios de ahora en más, hacelos en Notion.':'Cargá al menos una pieza');return}
+    confirmBox([n?`Se van a crear ${n} ${n===1?'tarjeta':'tarjetas'} en el planificador de ${cli.nombre} (${MES[+ym.slice(5)-1]}).`:'',ins.length?`${ins.length===1?'A 1 tarjeta que ya está':`A ${ins.length} tarjetas que ya están`} en Notion se le suma la inspo como comentario.`:'','Las piezas que ya están en Notion no se tocan.'].filter(Boolean).join(' '),async()=>{
       b.disabled=true;b.textContent='Pasando a Notion…';
-      try{const idx=rows.map((r,i)=>i).filter(i=>!rows[i].np&&(rows[i].nombre||rows[i].copy||rows[i].placas));
-        const data=await call({crear:{ds:cli.notion.trim(),ym,piezas:idx.map(i=>clean(rows[i]))}});
-        let ok=0,bad=0,cbad=0;(data.res||[]).forEach((r,j)=>{const it=rows[idx[j]];if(r.np){it.np=r.np;ok++;if(r.comentario==='ok')it.placasEnv=it.placas;if(r.comentario==='error')cbad++;it.estado=it.estado||'Pendiente'}else bad++});
+      try{let ok=0,bad=0,cbad=0,iok=0;
+        const idx=rows.map((r,i)=>i).filter(i=>!rows[i].np&&(rows[i].nombre||rows[i].copy||rows[i].placas));
+        if(idx.length){const data=await call({crear:{ds:cli.notion.trim(),ym,piezas:idx.map(i=>({...clean(rows[i]),placas:comb(rows[i])}))}});
+          (data.res||[]).forEach((r,j)=>{const it=rows[idx[j]];if(r.np){it.np=r.np;ok++;if(r.comentario==='ok'){it.placasEnv=it.placas;it.inspoEnv=it.inspo}if(r.comentario==='error')cbad++;it.estado=it.estado||'Pendiente'}else bad++})}
+        if(ins.length){const data=await call({comentar:{items:ins.map(r=>({np:r.np,texto:'Inspo / referencias:\n'+r.inspo}))}});
+          (data.res||[]).forEach((r,j)=>{if(r.ok){ins[j].inspoEnv=ins[j].inspo;iok++}else cbad++})}
         draw();await persist(true);
-        toast(bad?`${ok} tarjetas creadas, ${bad} no se pudieron crear`:cbad?`${ok} tarjetas creadas, pero Notion no dejó agregar los comentarios con los textos`:`${ok} tarjetas creadas en Notion`)}
+        toast([ok?`${ok} tarjetas creadas en Notion`:'',iok?`inspo agregada en ${iok}`:'',bad?`${bad} no se pudieron crear`:'',cbad?'Notion no dejó agregar algunos comentarios':''].filter(Boolean).join(' · '))}
       catch(err){const d=err?.detail||err;toast(d?.status===404||d?.code==='object_not_found'?'La integración de Notion no tiene acceso a ese planificador':d?.status===403||d?.code==='restricted_resource'?'La integración de Notion no tiene permiso para crear tarjetas':'No se pudo pasar a Notion')}
       b.disabled=false;b.textContent='Pasar a Notion'},'Sí, pasar a Notion')});
   $('#cc_nt')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;b.textContent='Trayendo diseños…';
@@ -887,7 +1013,7 @@ function vClientes(){
   const cl=arr('clientes').sort((a,b)=>ESTADOS_CLI.indexOf(a.estado)-ESTADOS_CLI.indexOf(b.estado)||a.nombre.localeCompare(b.nombre));
   const ym=ymNow(),ms=lastMonths(6),cm=cobrosMes(ym);
   const cobros=`<div class="card" style="margin-bottom:16px"><div class="row between" style="align-items:flex-start"><div><h2 style="margin:0 0 4px">Cobros mensuales</h2><p class="m" style="color:var(--mut);font-size:13px;margin:0">Tocá cada mes para marcarlo como cobrado. El abono se edita directo en la tabla.</p></div><div class="cobk"><span>Abono total<b>${money(cm.tot)}</b></span><span class="ok">Cobrado ${MESC[+ym.slice(5)-1]}<b>${money(cm.cob)}</b></span><span class="wa">Falta cobrar<b>${money(cm.falta)}</b></span></div></div>
-   ${cm.cl.length?`<div class="tbl" style="margin-top:10px"><table class="pays"><thead><tr><th>Marca</th><th>Abono mensual</th>${ms.map(x=>`<th class="${x===ym?'now':''}">${ymLabel(x)}</th>`).join('')}</tr></thead><tbody>${cm.cl.sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<tr><td><a href="#" data-cli="${esc(c.id)}"><b>${esc(c.nombre)}</b></a></td><td><input class="ab" data-ab="${esc(c.id)}" type="number" min="0" step="1000" inputmode="numeric" value="${abonoOf(c)||''}" placeholder="$0" aria-label="Abono mensual de ${esc(c.nombre)}"></td>${ms.map(x=>`<td class="${x===ym?'now':''}">${payBtn(c,x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="empty">Cuando una marca esté activa, aparece acá para registrar sus pagos.</p>'}</div>`;
+   ${cm.cl.length?`<div class="tbl" style="margin-top:10px"><table class="pays"><thead><tr><th>Marca</th><th>Abono mensual</th>${ms.map(x=>`<th class="${x===ym?'now':''}">${ymLabel(x)}</th>`).join('')}</tr></thead><tbody>${cm.cl.sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>`<tr><td><a href="#" data-cli="${esc(c.id)}"><b>${esc(c.nombre)}</b></a></td><td><input class="ab" data-ab="${esc(c.id)}" type="number" min="0" step="1000" inputmode="numeric" value="${abonoOf(c)||''}" placeholder="0" aria-label="Abono mensual de ${esc(c.nombre)}">${curSel('',abonoCur(c),'abm" data-abm="'+esc(c.id))}</td>${ms.map(x=>`<td class="${x===ym?'now':''}">${payBtn(c,x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="empty">Cuando una marca esté activa, aparece acá para registrar sus pagos.</p>'}</div>`;
   return `<div class="row between"><div><h1>Clientes</h1><p class="sub">Cada marca con sus datos, cobros, onboarding y presupuestos.</p></div><button class="btn pri" data-a="nuevoCli">Nuevo cliente</button></div>
   ${cobros}<div class="card">${cl.length?`<div class="srch"><input id="cq" type="search" placeholder="Buscar por marca, rubro o contacto" value="${esc(S.cq||'')}"><select id="ce"><option value="">Todos los estados</option>${ESTADOS_CLI.map(x=>`<option ${x===S.ce?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="tbl"><table><thead><tr><th>Marca</th><th>Rubro</th><th>Contacto</th><th>Abono</th><th>Onboarding</th><th>Estado</th></tr></thead><tbody>${cl.map(c=>{const n=ONB.filter(([k])=>c.onboarding?.[k]).length;return `<tr class="click" data-cli="${esc(c.id)}" data-q="${esc([c.nombre,c.rubro,c.contacto,c.razonSocial,c.instagram].join(' ').toLowerCase())}" data-e="${esc(c.estado)}"><td><b>${esc(c.nombre)}</b></td><td>${esc(c.rubro)}</td><td>${esc(c.contacto)}</td><td>${abonoOf(c)?money(abonoOf(c)):'—'}</td><td style="min-width:120px"><div class="bar"><i style="width:${n/ONB.length*100}%"></i></div></td><td><span class="pill st-${esc(c.estado)}">${esc(c.estado)}</span></td></tr>`}).join('')}</tbody></table></div>`:`<p class="empty">Todavía no hay clientes cargados. Empezá con “Nuevo cliente”.</p>`}</div>`;
 }
@@ -902,9 +1028,9 @@ function vCliente(id){
    <div class="card"><h2>Onboarding</h2><div class="steps">${ONB.map(([k,l],i)=>`<button class="step ${c.onboarding?.[k]?'on':''}" data-onb="${k}" data-id="${esc(id)}"><span class="ck">${c.onboarding?.[k]?'✓':''}</span><span>${i+1}. ${l}</span></button>`).join('')}</div></div>
    <div class="card"><h2>Datos</h2>${info.length?`<div class="list">${info.map(([k,v])=>`<div class="li"><span class="m">${k}</span><span style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>`:'<p class="empty">Faltan datos. Completalos para que los documentos salgan listos.</p>'}
    ${c.servicios?`<h3 style="margin-top:14px">Servicios</h3><p style="white-space:pre-line;margin:0">${esc(c.servicios)}</p>`:''}${c.recursos?`<h3 style="margin-top:14px">Recursos</h3><div class="list">${c.recursos.split('\n').filter(x=>x.trim()).map(l=>{const [n,u]=l.includes('|')?l.split('|').map(x=>x.trim()):[l.trim(),l.trim()];return `<div class="li"><span>${safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`:esc(l)}</span></div>`}).join('')}</div>`:''}${c.notas?`<h3 style="margin-top:14px">Notas</h3><p style="white-space:pre-line;margin:0;color:var(--mut)">${esc(c.notas)}</p>`:''}</div>
-   <div class="card"><div class="row between"><h2>Cobros</h2><span class="m" style="color:var(--mut)">${abonoOf(c)?money(abonoOf(c))+' por mes':'Sin abono cargado'}</span></div><div class="row" style="gap:8px">${lastMonths(6).map(x=>`<span style="display:flex;flex-direction:column;gap:4px;align-items:center;font-size:12px;color:var(--mut)">${ymLabel(x)}${payBtn(c,x)}</span>`).join('')}</div></div>
+   <div class="card"><div class="row between"><h2>Cobros</h2><span class="m" style="color:var(--mut)">${abonoOf(c)?money(abonoOf(c),abonoCur(c))+' por mes':'Sin abono cargado'}</span></div><div class="row" style="gap:8px">${lastMonths(6).map(x=>`<span style="display:flex;flex-direction:column;gap:4px;align-items:center;font-size:12px;color:var(--mut)">${ymLabel(x)}${payBtn(c,x)}</span>`).join('')}</div></div>
    ${c.notion?`<div class="card"><h2>Contenido gráfico del mes (Notion)</h2>${notionRows(id)}</div>`:''}
-   <div class="card"><div class="row between"><h2>Presupuestos</h2><button class="btn sm ghost" data-a="nuevoPre" data-id="${esc(id)}">Nuevo</button></div>${pe.length?`<div class="list">${pe.map(p=>{const t=tot(p);return `<div class="li" style="cursor:pointer" data-pre="${esc(p.id)}"><div><div class="t">${esc(p.numero)} · ${esc(p.titulo)}</div><div class="m">${t.u?money(t.u)+' único':''}${t.u&&t.m?' + ':''}${t.m?money(t.m)+'/mes':''}</div></div><span class="pill st-${esc(p.estado)}">${esc(p.estado)}</span></div>`}).join('')}</div>`:'<p class="empty">Sin presupuestos.</p>'}</div>
+   <div class="card"><div class="row between"><h2>Presupuestos</h2><button class="btn sm ghost" data-a="nuevoPre" data-id="${esc(id)}">Nuevo</button></div>${pe.length?`<div class="list">${pe.map(p=>{const t=tot(p);return `<div class="li" style="cursor:pointer" data-pre="${esc(p.id)}"><div><div class="t">${esc(p.numero)} · ${esc(p.titulo)}</div><div class="m">${t.u?money(t.u,curP(p))+' único':''}${t.u&&t.m?' + ':''}${t.m?money(t.m,curP(p))+'/mes':''}</div></div><span class="pill st-${esc(p.estado)}">${esc(p.estado)}</span></div>`}).join('')}</div>`:'<p class="empty">Sin presupuestos.</p>'}</div>
   </div>`;
 }
 function avList(av,showCli){
@@ -969,12 +1095,12 @@ function vProyectos(){
 function vPresupuestos(){
   const pe=arr('presupuestos').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''));
   return `<div class="row between"><div><h1>Presupuestos</h1><p class="sub">Armá la cotización una vez y usala para la propuesta, el acuerdo y los avisos de cobro.</p></div><button class="btn pri" data-a="nuevoPre">Nuevo presupuesto</button></div>
-  <div class="card">${pe.length?`<div class="tbl"><table><thead><tr><th>N.º</th><th>Cliente</th><th>Servicio</th><th class="num">Único</th><th class="num">Mensual</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>${pe.map(p=>{const t=tot(p);return `<tr class="click" data-pre="${esc(p.id)}"><td style="white-space:nowrap">${esc(p.numero)}</td><td>${esc(cliName(p.clienteId))}</td><td>${esc(p.titulo)}</td><td class="num">${t.u?money(t.u):'–'}</td><td class="num">${t.m?money(t.m):'–'}</td><td style="white-space:nowrap">${fShort(p.fecha)}</td><td><span class="pill st-${esc(p.estado)}">${esc(p.estado)}</span></td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">Sin presupuestos todavía.</p>'}</div>`;
+  <div class="card">${pe.length?`<div class="tbl"><table><thead><tr><th>N.º</th><th>Cliente</th><th>Servicio</th><th class="num">Único</th><th class="num">Mensual</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>${pe.map(p=>{const t=tot(p);return `<tr class="click" data-pre="${esc(p.id)}"><td style="white-space:nowrap">${esc(p.numero)}</td><td>${esc(cliName(p.clienteId))}</td><td>${esc(p.titulo)}</td><td class="num">${t.u?money(t.u,curP(p)):'–'}</td><td class="num">${t.m?money(t.m,curP(p)):'–'}</td><td style="white-space:nowrap">${fShort(p.fecha)}</td><td><span class="pill st-${esc(p.estado)}">${esc(p.estado)}</span></td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">Sin presupuestos todavía.</p>'}</div>`;
 }
 function nextNum(){const y=new Date().getFullYear();const n=arr('presupuestos').filter(p=>(p.numero||'').endsWith('-'+y)).length+1;return `P-${String(n).padStart(3,'0')}-${y}`}
 function formPre(id,cliId){
   const e=est();
-  const p=id?JSON.parse(JSON.stringify(S.presupuestos[id])):{numero:nextNum(),clienteId:cliId||'',titulo:'',fecha:today(),inicio:'',vigencia:e.vigenciaDias,estado:'borrador',formaPago:`${e.senaPct}% de seña para comenzar y el saldo contra entrega en los servicios únicos; los servicios mensuales se abonan por adelantado a principio de cada mes`,senaPct:e.senaPct,items:[{concepto:'',detalle:'',modo:'mensual',cant:1,precio:0}]};
+  const p=id?JSON.parse(JSON.stringify(S.presupuestos[id])):{numero:nextNum(),clienteId:cliId||'',titulo:'',fecha:today(),inicio:'',vigencia:e.vigenciaDias,estado:'borrador',moneda:'USD',formaPago:`${e.senaPct}% de seña para comenzar y el saldo contra entrega en los servicios únicos; los servicios mensuales se abonan por adelantado a principio de cada mes`,senaPct:e.senaPct,items:[{concepto:'',detalle:'',modo:'mensual',cant:1,precio:0}]};
   const clis=arr('clientes');
   const itemRow=(i,k)=>`<div class="it" data-k="${k}"><label class="f">Concepto<input data-f="concepto" value="${esc(i.concepto)}" placeholder="Manejo de redes"></label><label class="f cc">Detalle<input data-f="detalle" value="${esc(i.detalle)}" placeholder="8 posts, 4 carruseles, 12 historias…"></label><label class="f">Modalidad<select data-f="modo"><option value="mensual" ${i.modo==='mensual'?'selected':''}>Mensual</option><option value="unico" ${i.modo!=='mensual'?'selected':''}>Pago único</option></select></label><label class="f">Cant.<input data-f="cant" type="number" min="1" value="${esc(i.cant||1)}"></label><label class="f">Precio (ARS)<input data-f="precio" type="number" min="0" step="1000" value="${esc(i.precio||0)}"></label><button type="button" class="x" data-rm aria-label="Quitar">×</button></div>`;
   modal(`<h2>${id?'Editar':'Nuevo'} presupuesto <span style="color:var(--mut);font-weight:400">${esc(p.numero)}</span></h2><form id="pf"><div class="fg">
@@ -985,6 +1111,7 @@ function formPre(id,cliId){
    <label class="f">Inicio estimado<input id="p_ini" type="date" value="${esc(p.inicio)}"></label>
    <label class="f">Vigencia (días)<input id="p_vig" type="number" value="${esc(p.vigencia)}"></label>
    <label class="f">Seña (%)<input id="p_sen" type="number" value="${esc(p.senaPct)}"></label>
+   <label class="f">Moneda${curSel('p_mon',curP(p))}</label>
    <label class="f">Estado<select id="p_est">${ESTADOS_PRE.map(s=>`<option ${s===p.estado?'selected':''}>${s}</option>`).join('')}</select></label>
    <label class="f full">Forma de pago<textarea id="p_fp" style="min-height:60px">${esc(p.formaPago)}</textarea></label></div>
    <h3 style="margin:18px 0 8px">Servicios</h3><div class="items" id="its">${p.items.map(itemRow).join('')}</div>
@@ -992,11 +1119,11 @@ function formPre(id,cliId){
    <div class="row" style="justify-content:flex-end;gap:24px;margin-top:14px;font-size:15px" id="ptot"></div>
    <div class="row between" style="margin-top:18px"><span>${id?'<button type="button" class="btn danger" id="pdel">Borrar</button>':''}</span><span class="row"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="button" class="btn" id="pdoc">Guardar y ver propuesta</button><button class="btn pri">Guardar</button></span></div></form>`);
   const read=()=>[...document.querySelectorAll('#its .it')].map(r=>{const o={};r.querySelectorAll('[data-f]').forEach(i=>o[i.dataset.f]=i.type==='number'?Number(i.value):i.value);return o});
-  const upd=()=>{const t=tot({items:read()});$('#ptot').innerHTML=`<span>Pago único <b>${money(t.u)}</b></span><span>Mensual <b>${money(t.m)}</b></span>`};
-  upd();$('#its').addEventListener('input',upd);
+  const upd=()=>{const t=tot({items:read()}),cu=$('#p_mon').value;$('#ptot').innerHTML=`<span>Pago único <b>${money(t.u,cu)}</b></span><span>Mensual <b>${money(t.m,cu)}</b></span>`};
+  upd();$('#its').addEventListener('input',upd);$('#p_mon').addEventListener('change',upd);
   $('#its').addEventListener('click',e=>{if(e.target.closest('[data-rm]')){e.target.closest('.it').remove();upd()}});
   $('#addIt').addEventListener('click',()=>{$('#its').insertAdjacentHTML('beforeend',itemRow({modo:'mensual',cant:1,precio:0},0));upd()});
-  const collect=()=>({...p,clienteId:$('#p_cli').value,titulo:$('#p_tit').value,fecha:$('#p_fec').value,inicio:$('#p_ini').value,vigencia:Number($('#p_vig').value),senaPct:Number($('#p_sen').value),estado:$('#p_est').value,formaPago:$('#p_fp').value,items:read().filter(i=>i.concepto.trim())});
+  const collect=()=>({...p,clienteId:$('#p_cli').value,titulo:$('#p_tit').value,fecha:$('#p_fec').value,inicio:$('#p_ini').value,vigencia:Number($('#p_vig').value),senaPct:Number($('#p_sen').value),estado:$('#p_est').value,moneda:$('#p_mon').value,formaPago:$('#p_fp').value,items:read().filter(i=>i.concepto.trim())});
   const nid=id||uid();
   $('#p_cli').addEventListener('change',()=>{const n=$('#p_cli').value==='__new';$('#p_neww').hidden=!n;if(n)$('#p_newcli').focus()});
   const ensureCli=async v=>{if(!v.clienteId){toast('Elegí un cliente o creá uno nuevo');return false}if(v.clienteId!=='__new')return true;
@@ -1051,7 +1178,7 @@ function ctx(cli,pre,opt={}){
   const ymR=opt.ym||ymNow();
   return{mes:MES[+ymR.slice(5)-1]+' '+ymR.slice(0,4),cliente:c.nombre||'tu marca',cliente_contacto:(c.contacto||'').split(' ')[0]||c.nombre,cliente_razon:c.razonSocial||c.nombre,cliente_cuit:c.cuit,cliente_domicilio:c.domicilio,cliente_email:c.email,
    estudio:e.nombre,estudio_razon:e.razonSocial,estudio_cuit:e.cuit,estudio_domicilio:e.domicilio,estudio_email:e.email,estudio_tel:e.tel,estudio_ig:e.instagram,ciudad:e.ciudad,horario:e.horario,firmante_estudio:e.firmante,
-   fecha:fLong(fecha),fecha_inicio:fLong(p.inicio)||'a confirmar',servicio:(p.titulo||c.servicios||'').toLowerCase(),numero:p.numero,total_unico:money(t.u),total_mensual:money(t.m),total:money(t.u+t.m),
+   fecha:fLong(fecha),fecha_inicio:fLong(p.inicio)||'a confirmar',servicio:(p.titulo||c.servicios||'').toLowerCase(),numero:p.numero,total_unico:money(t.u,curP(p)),total_mensual:money(t.m,curP(p)),total:money(t.u+t.m,curP(p)),moneda:curP(p)==='USD'?'dólares estadounidenses (USD)':'pesos argentinos',
    forma_pago:p.formaPago,vigencia_dias:p.vigencia??e.vigenciaDias,fecha_vto:fLong(addDays(p.fecha||fecha,p.vigencia??e.vigenciaDias)),nota_iva:iva,datos_pago:pago,
    dias_feedback:e.diasFeedback,rondas:e.rondas,ajuste_meses:e.ajusteMeses,dias_resguardo:e.diasResguardo,fecha_limite:fLong(addDays(fecha,e.diasResguardo)),socios:socios.length>1?socios.slice(0,-1).join(', ')+' y '+socios.at(-1):socios[0]};
 }
@@ -1059,8 +1186,8 @@ function blocks(cli,pre){
   const e=est(),c=cli||{},p=pre||{},t=tot(p);
   const items=(p.items||[]);
   return{
-   tabla_servicios:()=>items.length?`<table class="d-tbl"><thead><tr><th>Servicio</th><th>Modalidad</th><th class="r">Importe</th></tr></thead><tbody>${items.map(i=>`<tr><td><b>${esc(i.concepto)}</b>${+i.cant>1?' ×'+esc(i.cant):''}${i.detalle?`<small>${esc(i.detalle)}</small>`:''}</td><td>${i.modo==='mensual'?'Mensual':'Pago único'}</td><td class="r">${money((+i.cant||1)*(+i.precio||0))}${i.modo==='mensual'?' /mes':''}</td></tr>`).join('')}</tbody></table>`:`<p><span class="miss">[elegí un presupuesto con servicios]</span></p>`,
-   inversion:()=>(t.u||t.m)?`<div class="inv">${t.u?`<div class="dk"><small>Servicios de pago único</small><b>${money(t.u)}</b><small>ARS</small></div>`:''}${t.m?`<div><small>Servicios mensuales</small><b>${money(t.m)}</b><small>ARS por mes</small></div>`:''}</div>`:`<p><span class="miss">[elegí un presupuesto]</span></p>`,
+   tabla_servicios:()=>items.length?`<table class="d-tbl"><thead><tr><th>Servicio</th><th>Modalidad</th><th class="r">Importe</th></tr></thead><tbody>${items.map(i=>`<tr><td><b>${esc(i.concepto)}</b>${+i.cant>1?' ×'+esc(i.cant):''}${i.detalle?`<small>${esc(i.detalle)}</small>`:''}</td><td>${i.modo==='mensual'?'Mensual':'Pago único'}</td><td class="r">${money((+i.cant||1)*(+i.precio||0),curP(p))}${i.modo==='mensual'?' /mes':''}</td></tr>`).join('')}</tbody></table>`:`<p><span class="miss">[elegí un presupuesto con servicios]</span></p>`,
+   inversion:()=>(t.u||t.m)?`<div class="inv">${t.u?`<div class="dk"><small>Servicios de pago único</small><b>${money(t.u,curP(p))}</b><small>${curP(p)}</small></div>`:''}${t.m?`<div><small>Servicios mensuales</small><b>${money(t.m,curP(p))}</b><small>${curP(p)} por mes</small></div>`:''}</div>${curP(p)==='USD'?'<p class="inv-nota">Precios en dólares estadounidenses. Si pagás en pesos, se toma el tipo de cambio del día en que hacés el pago.</p>':''}`:`<p><span class="miss">[elegí un presupuesto]</span></p>`,
    firmas:()=>`<div class="firmas"><div><b>PANDITO</b><br>${esc(e.razonSocial)||'<span class="miss">[razón social]</span>'}<br>Firma:<br>Aclaración: ${esc(e.firmante)}<br>CUIT: ${esc(e.cuit)}</div><div><b>EL CLIENTE</b><br>${esc(c.razonSocial||c.nombre)}<br>Firma:<br>Aclaración: ${esc(c.contacto)}<br>CUIT/DNI: ${esc(c.cuit)}</div></div>`,
    recursos:()=>{const ls=(c.recursos||'').split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(x=>x[0]);return ls.length?`<ul class="res">${ls.map(([n,u])=>`<li><b>${esc(n)}</b>${safeUrl(u)?`<a href="${esc(u)}">${esc(u)}</a>`:esc(u||'')}</li>`).join('')}</ul>`:`<p><span class="miss">[cargá los recursos en la ficha del cliente]</span></p>`},
    tipografias:()=>{const ls=(c.tipografias||'').split('\n').map(s=>s.trim()).filter(Boolean);return ls.length?`<ul>${ls.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p><span class="miss">[cargá las tipografías en la ficha del cliente]</span></p>`},
@@ -1126,14 +1253,14 @@ function buildDoc(k,cli,pre,opt={}){
   const S2=Object.fromEntries(T.secciones.map(s=>[s.id,s]));
   if(T.modo==='cobro'){
     const rows=(opt.rows||cobRowsAuto(cli,pre,opt)).filter(x=>x[0]||+x[2]).map(x=>[x[0],x[1],+x[2]||0]);
-    const total=rows.reduce((s,r)=>s+r[2],0),c=cli||{};
+    const total=rows.reduce((s,r)=>s+r[2],0),c=cli||{};const cur=opt.moneda||S.doc?.cobCur||(pre?curP(pre):cli?abonoCur(cli):'USD');
     const num=opt.numero||(pre?.numero||'').replace(/^P-/,'C-'),fe=opt.fecha||today();
     return `<div class="doc flow" style="${style}"><div class="sheet cob" style="min-height:1120px">
      <div class="cob-band"><div><h1>Aviso<br>de <em>cobro</em></h1><div class="pills">${num?`<span>N.º ${esc(num)}</span>`:''}<span>Emitido ${fShort(fe)}</span><span>Vence ${fShort(addDays(fe,10))}</span></div></div>${logoHtml(m.primario,34)}</div>
      <div class="cob-in">
      <div class="cob-who"><div><h5>De</h5><b>${esc(e.razonSocial||e.nombre)}</b><br>CUIT ${esc(e.cuit)||'<span class="miss">[cuit]</span>'}${e.domicilio?'<br>'+esc(e.domicilio):''}${e.email?'<br>'+esc(e.email):''}</div><div><h5>Para</h5><b>${esc(c.razonSocial||c.nombre||'')}</b><br>CUIT/DNI ${esc(c.cuit)||'<span class="miss">[cuit]</span>'}${c.domicilio?'<br>'+esc(c.domicilio):''}${c.email?'<br>'+esc(c.email):''}</div></div>
-     <table class="d-tbl"><thead><tr><th>Concepto</th><th class="r">Importe</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r[0])}</b>${r[1]?`<small>${esc(r[1])}</small>`:''}</td><td class="r">${money(r[2])}</td></tr>`).join('')||'<tr><td colspan="2"><span class="miss">[no hay conceptos para este modo]</span></td></tr>'}</tbody></table>
-     <div class="cob-total"><span>Total a pagar<br>ARS · antes del ${fShort(addDays(fe,10))}</span><b>${money(total)}</b></div>
+     <table class="d-tbl"><thead><tr><th>Concepto</th><th class="r">Importe</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r[0])}</b>${r[1]?`<small>${esc(r[1])}</small>`:''}</td><td class="r">${money(r[2],cur)}</td></tr>`).join('')||'<tr><td colspan="2"><span class="miss">[no hay conceptos para este modo]</span></td></tr>'}</tbody></table>
+     <div class="cob-total"><span>Total a pagar<br>${cur} · antes del ${fShort(addDays(fe,10))}</span><b>${money(total,cur)}</b></div>${cur==='USD'?'<p class="cob-tc">Si pagás en pesos argentinos, se toma el tipo de cambio del día en que hacés el pago.</p>':''}
      <div class="cob-pay2"><div><h5>Datos para transferir</h5>${B.datos_pago()}</div><div><h5>Mensaje</h5>${md(S2.nota?.cuerpo||'',V,B)}</div></div>
      <div class="legal">${md(S2.leyenda?.cuerpo||'',V,B)}</div></div></div></div>`;
   }
@@ -1169,8 +1296,8 @@ function buildDoc(k,cli,pre,opt={}){
   const n=T.secciones.length;
   const pre_=pre||{};
   const meta=[['Para',nm||'Tu marca'],['Fecha',fLong(opt.fecha||today())]];
-  if(k==='propuesta'&&pre_.numero)meta.push(['Propuesta',pre_.numero]);
-  const cover=coverHtml(k,T,cli,{...opt,kick:k==='propuesta'&&pre_.titulo?pre_.titulo:undefined},meta);
+  if(/^propuesta/.test(k)&&pre_.numero)meta.push(['Propuesta',pre_.numero]);
+  const cover=coverHtml(k,T,cli,{...opt,kick:/^propuesta/.test(k)&&pre_.titulo?pre_.titulo:undefined},meta);
   const lay=(LAY[k]||{});
   const pages=T.secciones.map((s,i)=>{const last=i===n-1,L=last?'close':(lay[s.id]||'std');
     if(last)return closeHtml(s,V,B,hd);
@@ -1180,6 +1307,7 @@ function buildDoc(k,cli,pre,opt={}){
   return `<div class="doc" style="${style}">${cover}${pages}</div>`;
 }
 const LAY={propuesta:{hola:'hero',somos:'services',inversion:'price',pasos:'steps',tener:'cards2'},
+  propuesta360:{hola:'hero',somos:'services',servicios:'cards2',inversion:'price',pasos:'steps',tener:'cards2'},
   bienvenida:{hola:'welcome',canales:'g3c',ruta:'timeline',pagos:'split',reglas:'cards2',arranque:'check'},
   cierre:{intro:'welcome',kit:'kit',accesos:'plain',plazo:'bigdays'}};
 function splitGroups(txt){const pre=[],gs=[];let cur=null;(txt||'').split('\n').forEach(l=>{const t=l.trim();if(t.startsWith('## ')){cur={h:t.slice(3),b:[]};gs.push(cur)}else(cur?cur.b:pre).push(l)});return{pre:pre.join('\n').trim(),gs:gs.map(g=>({h:g.h,b:g.b.join('\n').trim()}))}}
@@ -1253,13 +1381,15 @@ function vDocumentos(){
       panel+=`<div class="f"><b style="color:var(--ink);font-size:14px">Montos a cobrar</b><span>${d.cobRows?'Editados a mano.':'Salen del presupuesto; cambialos si hace falta.'}</span></div>
       <div id="cobr" class="cobr">${cr.map((x,i)=>`<div class="cobr-r" data-i="${i}"><input data-ck="0" value="${esc(x[0])}" placeholder="Concepto" aria-label="Concepto"><input data-ck="2" type="number" inputmode="numeric" min="0" value="${esc(x[2]===''?'':Math.round(+x[2]||0))}" placeholder="Monto" aria-label="Monto"><button type="button" class="x" data-crm="${i}" aria-label="Quitar">×</button></div>`).join('')}</div>
       <div class="row"><button type="button" class="btn sm ghost" id="cob_add">+ Concepto</button>${d.cobRows?'<button type="button" class="btn sm ghost" id="cob_reset">Volver a los montos del presupuesto</button>':''}</div>
-      <div class="m" id="cob_tot" style="font-size:14px;color:var(--ink)">Total: <b>${money(cr.reduce((a,x)=>a+(+x[2]||0),0))}</b></div>`}
+      <label class="f">Moneda${curSel('cob_cur',S.doc.cobCur||(S.presupuestos[d.pre]?curP(S.presupuestos[d.pre]):abonoCur({id:d.cli,...c})))}</label>
+      <div class="m" id="cob_tot" style="font-size:14px;color:var(--ink)">Total: <b>${money(cr.reduce((a,x)=>a+(+x[2]||0),0),S.doc.cobCur||(S.presupuestos[d.pre]?curP(S.presupuestos[d.pre]):abonoCur({id:d.cli,...c})))}</b></div>`}
     if(d.tpl==='cierre'&&d.cli)panel+=`<div class="f"><b style="color:var(--ink);font-size:14px">Links del kit de marca</b><span>Se guardan en la ficha de ${esc(c.nombre)}.</span></div>
      ${[['linkTipos','Tipografías (link)'],['drive','Drive de la marca (link)'],['linkEditables','Placas editables (link)']].map(([k,l])=>`<label class="f">${l}<input data-cl="${k}" type="url" placeholder="https://…" value="${esc(c[k]||'')}"></label>`).join('')}`;
     if(d.tpl==='metricas'||d.tpl==='calendario')panel+=`<label class="f">Mes<input id="d_ym" type="month" value="${esc(d.ym)}"></label>`;
     if(d.tpl==='metricas'&&d.cli){const M=metWork();
       panel+=`<div class="fg" style="grid-template-columns:1fr 1fr">${MET_NUM.map(([k,l])=>`<label class="f">${l}<input data-mt="${k}" type="number" inputmode="decimal" min="0" value="${esc(M[k]??'')}"></label>`).join('')}</div>
       ${MET_TXT.map(([k,l])=>`<label class="f">${l}<textarea data-mt="${k}" style="min-height:70px">${esc(M[k]||'')}</textarea></label>`).join('')}
+      <button type="button" class="btn ghost" id="mt_ig" title="Trae los números del mes desde la cuenta de Instagram de la marca">Traer de Instagram</button>
       <button type="button" class="btn" id="mt_save">${S.metricas[metKey()]?'Guardar cambios':'Guardar métricas del mes'}</button>`}
     if(d.tpl==='calendario'&&d.cli){const cc=S.calendarios[d.cli+'_'+d.ym];panel+=`<p class="m" style="margin:0;color:var(--mut);font-size:13px">${(()=>{const its=(cc?.items||[]).filter(i=>!ccEquipo(i));const g=its.filter(i=>(i.imgs||[]).length).length;return its.length?`${its.length} piezas · ${g} con gráfica.`:'Todavía no hay piezas para este mes.'})()}</p>${c.notion?`<button type="button" class="btn" id="cc_docnt">Traer gráficas de Notion</button>`:''}<button type="button" class="btn ghost" data-ccal="${esc(d.cli)}" data-ym="${esc(d.ym)}">Editar calendario</button>`}
   }
@@ -1278,12 +1408,13 @@ function vDocumentos(){
 after.documentos=()=>{
   fitPv();if(S._ro)S._ro.disconnect();S._ro=new ResizeObserver(fitPv);$('#pv')&&S._ro.observe($('#pv'));
   const upd=()=>{if($('#d_cli'))S.doc.cli=$('#d_cli').value;if($('#d_pre'))S.doc.pre=$('#d_pre').value;if($('#d_modo')){S.doc.modo=$('#d_modo').value;S.doc.periodo=$('#d_per').value;S.doc.numero=$('#d_num').value}if($('#d_ym'))S.doc.ym=$('#d_ym').value||ymNow();render()};
-  const rst=()=>{S.doc.cobRows=null};
+  const rst=()=>{S.doc.cobRows=null;S.doc.cobCur=null};
   $('#d_cli')?.addEventListener('change',()=>{S.doc.pre='';rst();upd()});$('#d_pre')?.addEventListener('change',()=>{rst();upd()});$('#d_modo')?.addEventListener('change',()=>{rst();upd()});
   const cobCur=()=>S.doc.cobRows||(S.doc.cobRows=cobRowsAuto({id:S.doc.cli,...(S.clientes[S.doc.cli]||{})},S.presupuestos[S.doc.pre],{modo:S.doc.modo,periodo:S.doc.periodo}).map(x=>[...x]));
   $('#cobr')?.addEventListener('input',e=>{const r=e.target.closest('.cobr-r');if(!r)return;const rows=cobCur();const k=+e.target.dataset.ck;rows[+r.dataset.i][k]=k===2?(e.target.value===''?'':Number(e.target.value)):e.target.value;$('#cob_tot').innerHTML='Total: <b>'+money(rows.reduce((a,x)=>a+(+x[2]||0),0))+'</b>';refreshPv()});
   $('#cobr')?.addEventListener('click',e=>{const b=e.target.closest('[data-crm]');if(!b)return;cobCur().splice(+b.dataset.crm,1);render()});
   $('#cob_add')?.addEventListener('click',()=>{cobCur().push(['','',''] );render();setTimeout(()=>{const x=document.querySelectorAll('#cobr [data-ck="0"]');x[x.length-1]?.focus()},0)});
+  $('#cob_cur')?.addEventListener('change',e=>{S.doc.cobCur=e.target.value;render()});
   $('#cob_reset')?.addEventListener('click',()=>{rst();render()});$('#d_ym')?.addEventListener('change',upd);
   ['#d_per','#d_num'].forEach(s=>$(s)?.addEventListener('change',upd));
   const saveNc=()=>{try{localStorage.setItem('pandito-nuevo-cliente',JSON.stringify(S.doc.nc||{}))}catch(e){}};
@@ -1297,6 +1428,13 @@ after.documentos=()=>{
     try{const cur=S.calendarios[k]||{};const rows=JSON.parse(JSON.stringify(cur.items||[]));const msg=await ccTraer(cliId,ym,rows);
       await save('calendarios',k,{...cur,cli:cliId,ym,items:rows,at:new Date().toISOString()});toast(msg)}
     catch(err){toast('No se pudo leer Notion. Revisá el ID del planificador.');b.disabled=false;b.textContent='Traer gráficas de Notion'}});
+  $('#mt_ig')?.addEventListener('click',async e=>{const b=e.target,c=S.clientes[S.doc.cli]||{};const u=String(c.instagram||'').trim();
+    if(!u){toast('Cargá el Instagram de la marca en su ficha (Clientes)');return}
+    b.disabled=true;b.textContent='Trayendo de Instagram…';
+    try{const {data,error}=await S.sb.functions.invoke('metricas-meta',{body:{usuario:u,ym:S.doc.ym||ymNow()}});if(error)throw error;
+      if(data?.error)throw data;const M=metWork();let n=0;Object.entries(data.met||{}).forEach(([k,v])=>{if(v!==null&&v!==undefined&&v!==''){M[k]=v;n++}});
+      S.doc.metDirty=true;render();toast(n?`${n} números traídos de @${data.usuario||u}. Revisalos y guardá.`:'Instagram no devolvió números para ese mes')}
+    catch(err){const c_=err?.error;toast(c_==='sin_token'?'Falta conectar Meta Business (token) en la web':c_==='no_encontrada'?'Esa cuenta de Instagram no está en el Meta Business conectado':c_==='token_vencido'?'El acceso a Meta venció: hay que generar un token nuevo':'No se pudo leer Instagram ahora');b.disabled=false;b.textContent='Traer de Instagram'}});
   $('#mt_save')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;const k=metKey();try{await save('metricas',k,{cli:S.doc.cli,ym:S.doc.ym||ymNow(),...metWork(),at:new Date().toISOString()});S.doc.metDirty=false;toast('Métricas guardadas')}catch(err){b.disabled=false}});
   $('#dl')?.addEventListener('click',downloadPdf);
   $('#dlc')?.addEventListener('change',()=>{S.doc.sel=[...document.querySelectorAll('#dlc input:checked')].map(x=>x.value);const b=$('#dl');if(b){b.textContent=dlLabel();b.disabled=!S.doc.sel.length||(!isNuevo(S.doc.tpl)&&!S.doc.cli)}});
@@ -1341,7 +1479,7 @@ async function pdfOne(k){
 }
 
 /* ================= PLANTILLAS ================= */
-const VARS=['mes','cliente','cliente_contacto','cliente_razon','cliente_cuit','cliente_domicilio','cliente_email','estudio','estudio_razon','estudio_cuit','estudio_domicilio','estudio_email','estudio_tel','estudio_ig','ciudad','socios','firmante_estudio','fecha','fecha_inicio','servicio','numero','total_unico','total_mensual','total','forma_pago','vigencia_dias','fecha_vto','nota_iva','datos_pago','dias_feedback','rondas','ajuste_meses','horario','dias_resguardo','fecha_limite'];
+const VARS=['mes','moneda','cliente','cliente_contacto','cliente_razon','cliente_cuit','cliente_domicilio','cliente_email','estudio','estudio_razon','estudio_cuit','estudio_domicilio','estudio_email','estudio_tel','estudio_ig','ciudad','socios','firmante_estudio','fecha','fecha_inicio','servicio','numero','total_unico','total_mensual','total','forma_pago','vigencia_dias','fecha_vto','nota_iva','datos_pago','dias_feedback','rondas','ajuste_meses','horario','dias_resguardo','fecha_limite'];
 const BVARS=['links_marca','tabla_servicios','inversion','firmas','equipo','contacto','datos_pago','recursos','tipografias','paleta'];
 function vPlantillas(){
   const k=S.editTpl,T=tplOf(k),o=S.plantillas[k];
@@ -1376,7 +1514,7 @@ function vAjustes(){
    ${F('firmante','Quién firma los acuerdos')}${F('domicilio','Domicilio')}${F('ciudad','Ciudad')}</div></div>
   <div class="card"><h2>Contacto y cobro</h2><div class="fg">${F('email','Mail','email')}${F('tel','WhatsApp')}${F('instagram','Instagram')}${F('web','Web')}${F('horario','Horario de respuesta')}${F('alias','Alias')}${F('cbu','CBU / CVU')}${F('banco','Banco o billetera')}${F('titular','Titular de la cuenta')}</div></div>
   <div class="card"><h2>Condiciones de trabajo</h2><div class="fg">${F('diasFeedback','Días hábiles para feedback','number')}${F('rondas','Rondas de cambios por pieza','number')}${F('ajusteMeses','Ajuste por IPC cada (meses)','number')}${F('vigenciaDias','Vigencia de presupuestos (días)','number')}${F('senaPct','Seña por defecto (%)','number')}${F('diasResguardo','Días de resguardo de archivos','number')}</div></div>
-  <div class="card"><h2>Invitaciones del calendario</h2><p class="m" style="color:var(--mut);font-size:13px;margin-top:0">Cada evento del calendario se manda como invitación de Google Calendar a estos mails. Uno por línea.</p><label class="f">Mails de los socios<textarea id="e_invitados">${esc(String(e.invitados||'').split(/[\s,;]+/).filter(Boolean).join('\n'))}</textarea></label></div>
+  <div class="card"><h2>Invitaciones y avisos</h2><p class="m" style="color:var(--mut);font-size:13px;margin-top:0">Cada evento del calendario se manda como invitación de Google Calendar a estos mails, y cuando alguien hace cambios en la web les llega un aviso por mail. Uno por línea.</p><label class="f">Mails de los socios<textarea id="e_invitados">${esc(String(e.invitados||'').split(/[\s,;]+/).filter(Boolean).join('\n'))}</textarea></label></div>
   <div class="card"><h2>Socios</h2><p class="m" style="color:var(--mut);font-size:13px;margin-top:0">Aparecen en la guía de bienvenida y como responsables de proyectos. Uno por línea: Nombre | Rol</p><label class="f">Equipo<textarea id="e_socios">${esc(e.socios.map(s=>s.nombre+(s.rol?' | '+s.rol:'')).join('\n'))}</textarea></label></div>
   <div class="card"><h2>Identidad visual de los documentos</h2><div class="fg">
    ${['primario','oscuro','claro','suave'].map(k=>`<label class="f">${{primario:'Color principal',oscuro:'Color oscuro',claro:'Fondo claro',suave:'Color suave'}[k]}<span class="row" style="flex-wrap:nowrap"><input type="color" id="m_${k}c" value="${esc(m[k])}" style="width:48px;height:42px;padding:2px"><input id="m_${k}" value="${esc(m[k])}" style="flex:1"></span></label>`).join('')}
@@ -1451,9 +1589,8 @@ function bindLogin(){
 }
 async function afterLogin(session){
   if(!session||S.authed)return;S.authed=true;S.session=session;S.me=session.user.id;S.db=true;
-  $('#who').innerHTML=`<a href="#" id="salir" style="color:#fbfbfb">Salir</a>`;
-  $('#salir').addEventListener('click',async e=>{e.preventDefault();await sb.auth.signOut();location.reload()});
-  await loadAll();subscribe();render();refreshNotion();
+  whoBar();
+  await loadAll();subscribe();render();refreshNotion();whoBar();if(!quien())pedirQuien();
 }
 async function loadAll(){
   COLS.forEach(c=>S[c]={});
