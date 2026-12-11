@@ -444,7 +444,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-11-1';
+const APP_V='2026-12-11-2';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -747,11 +747,11 @@ function avisoFlush(){clearTimeout(AV.t);if(!AV.q.length||!S.session)return;cons
   const body=JSON.stringify({quien:quien()||'Alguien del equipo',cambios:items.map(x=>({accion:x.accion,que:x.que})),url:location.origin+location.pathname});
   sb.auth.getSession().then(({data})=>{const t=data?.session?.access_token;if(!t)return;fetch(SB_URL+'/functions/v1/avisos',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json',Authorization:'Bearer '+t,apikey:SB_KEY},body}).catch(()=>{})}).catch(()=>{})}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')avisoFlush()});
-async function save(col,id,data){
+async function save(col,id,data,opt={}){
   const nuevo=!S[col]?.[id];
   const {error}=await S.sb.from('registros').upsert({coleccion:col,id,data,actualizado:new Date().toISOString()});
   if(error){toast('No se pudo guardar: '+error.message);throw error}
-  aviso(nuevo?'creó':'editó',col,id,data);
+  if(!opt.silent)aviso(nuevo?'creó':'editó',col,id,data);
   S[col][id]=data;if(!$('#mod'))render();else S.dirty=true;
 }
 async function del(col,id){
@@ -894,7 +894,7 @@ const PRIOS=[['alta','Alta'],['media','Media'],['baja','Baja']];
 const taSort=(a,b)=>((a.fecha||'9999')+(a.prio==='alta'?0:a.prio==='baja'?2:1)).localeCompare((b.fecha||'9999')+(b.prio==='alta'?0:b.prio==='baja'?2:1));
 function taRow(t){const venc=t.fecha&&!t.hecha&&t.fecha<today(),hoy=t.fecha===today();
   const m=[cliName(t.clienteId)||'Estudio',t.resp?'para '+t.resp:'',t.fecha?(venc?'venció el ':hoy?'':'para el ')+(hoy?'hoy':fShort(t.fecha)):'',t.hecha?'hecha'+(t.hechaPor?' por '+t.hechaPor:''):''].filter(Boolean).map(esc).join(' · ');
-  return `<div class="li ta${t.hecha?' ta-ok':''}"><label class="ta-chk" title="${t.hecha?'Marcar como pendiente':'Marcar como hecha'}"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.hecha?'checked':''}></label><div style="flex:1;min-width:0;cursor:pointer" data-tarea="${esc(t.id)}"><div class="t">${esc(t.titulo||'Sin título')}${t.prio==='alta'&&!t.hecha?' <span class="pill" style="color:var(--hot,#FF5A3C)">urgente</span>':''}</div><div class="m"${venc?' style="color:var(--warn)"':''}>${m}</div>${t.notas&&!t.hecha?`<div class="m ta-n">${esc(t.notas)}</div>`:''}</div></div>`}
+  return `<div class="li ta${t.hecha?' ta-ok':''}"><label class="ta-chk" title="${t.hecha?'Marcar como pendiente':'Marcar como hecha'}"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.hecha?'checked':''}></label><div style="flex:1;min-width:0;cursor:pointer" data-tarea="${esc(t.id)}"><div class="t">${esc(t.titulo||'Sin título')}${t.prio==='alta'&&!t.hecha?' <span class="pill" style="color:var(--hot,#FF5A3C)">urgente</span>':''}</div><div class="m"${venc?' style="color:var(--warn)"':''}>${m}${t.np?` · <a href="https://www.notion.so/${esc(String(t.np).replace(/-/g,''))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">ver en Notion</a>`:''}</div>${t.notas&&!t.hecha?`<div class="m ta-n">${esc(t.notas)}</div>`:''}</div></div>`}
 function taCard(){
   const f=S.taCli||'',all=arr('tareas').filter(t=>!f||(f==='_'?!t.clienteId:t.clienteId===f));
   const pend=all.filter(t=>!t.hecha).sort(taSort),hechas=all.filter(t=>t.hecha).sort((a,b)=>(b.hechaEl||'').localeCompare(a.hechaEl||''));
@@ -908,15 +908,29 @@ function formTarea(id){
   const t=id?S.tareas[id]:{clienteId:S.taCli&&S.taCli!=='_'?S.taCli:'',resp:quien(),prio:'media',fecha:''};
   const soc=sociosNom();
   const fields=[['titulo','Tarea *'],['clienteId','Marca','select',['',...arr('clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>c.id)]],['resp','Responsable','select',['',...new Set([...soc,...(t.resp&&!soc.includes(t.resp)?[t.resp]:[])])]],['fecha','Para cuándo','date'],['prio','Prioridad','select',PRIOS.map(p=>p[0])],['notas','Detalle / links','textarea']];
-  openForm(id?'Editar tarea':'Nueva tarea',fields,{...t,__del:id?()=>del('tareas',id):null},async v=>{
+  openForm(id?'Editar tarea':'Nueva tarea',fields,{...t,__del:id?async()=>{const np=S.tareas[id]?.np;await del('tareas',id);if(np)taNotion({borrar:true,np}).catch(()=>{})}:null},async v=>{
     if(!v.titulo.trim()){toast('Escribí la tarea');throw 0}
-    await save('tareas',id||uid(),{...t,...v,titulo:v.titulo.trim(),...(id?{}:{creada:today(),creadaPor:quien()})})},'','ta:'+(id||'nueva'));
+    const nid=id||uid();
+    await save('tareas',nid,{...t,...v,titulo:v.titulo.trim(),...(id?{}:{creada:today(),creadaPor:quien()})});taSync(nid)},'','ta:'+(id||'nueva'));
   [...$('#f_clienteId').options].forEach(o=>o.textContent=o.value?cliName(o.value):'Estudio (sin marca)');
   [...$('#f_resp').options].forEach(o=>{if(!o.value)o.textContent='Sin asignar'});
   [...$('#f_prio').options].forEach(o=>o.textContent=(PRIOS.find(p=>p[0]===o.value)||[,o.value])[1]);
 }
 async function taToggle(id,ok){const t=S.tareas[id];if(!t)return;
-  await save('tareas',id,{...t,hecha:ok,hechaEl:ok?today():'',hechaPor:ok?quien():''});if(ok)toast('¡Hecha!')}
+  await save('tareas',id,{...t,hecha:ok,hechaEl:ok?today():'',hechaPor:ok?quien():''});if(ok)toast('¡Hecha!');taSync(id)}
+// Cada tarea de una marca con tablero de Notion va a la columna TRABAJOS EXTRAS (propiedad Mes) de ese tablero
+const taNotion=async tarea=>{const {data,error}=await S.sb.functions.invoke('notion-contenido',{body:{tarea}});if(error||!data||data.error)throw error||data;return data};
+const TA_RUN=new Set();
+async function taSync(id,quiet){const t=S.tareas[id];if(!t||TA_RUN.has(id)||!S.sb?.functions)return;TA_RUN.add(id);
+  try{const ds=String(S.clientes[t.clienteId]?.notion||'').trim();let np=t.np||'';
+    if(np&&t.npDs!==ds){await taNotion({borrar:true,np}).catch(()=>{});np=''}
+    if(!ds){if(t.np)await save('tareas',id,{...S.tareas[id],np:'',npDs:'',detEnv:''},{silent:true});return}
+    const r=await taNotion({ds,np,titulo:t.titulo,fecha:t.fecha||'',resp:t.resp||'',prio:t.prio||'',notas:t.notas||'',hecha:!!t.hecha,detEnv:np?t.detEnv||'':''});
+    if(r.np&&(r.np!==t.np||ds!==t.npDs||r.detEnv!==t.detEnv))await save('tareas',id,{...S.tareas[id],np:r.np,npDs:ds,detEnv:r.detEnv||''},{silent:true});
+    if(r.creada&&!quiet)toast('Tarea sumada a TRABAJOS EXTRAS en Notion');
+  }catch(e){if(!quiet)toast('No se pudo pasar la tarea a Notion')}finally{TA_RUN.delete(id)}}
+// tareas cargadas antes de la conexión o que fallaron: se pasan al abrir la web
+function taPendientesNotion(){arr('tareas').filter(t=>!t.np&&!t.hecha&&S.clientes[t.clienteId]?.notion).forEach(t=>taSync(t.id,true))}
 
 /* ================= calendario de contenido (por marca y mes) ================= */
 const TIPOS_PIEZA=['Carrusel','Reel','Story','Post único','Carrusel + Story','Email','Otro'];
@@ -1636,7 +1650,7 @@ function bindLogin(){
 async function afterLogin(session){
   if(!session||S.authed)return;S.authed=true;S.session=session;S.me=session.user.id;S.db=true;
   whoBar();
-  await loadAll();subscribe();render();refreshNotion();whoBar();if(!quien())pedirQuien();
+  await loadAll();subscribe();render();refreshNotion();taPendientesNotion();whoBar();if(!quien())pedirQuien();
 }
 async function loadAll(){
   COLS.forEach(c=>S[c]={});
