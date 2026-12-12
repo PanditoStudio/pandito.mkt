@@ -444,7 +444,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-11-2';
+const APP_V='2026-12-12-1';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -717,6 +717,9 @@ const COVER={propuesta:'dark',propuesta360:'dark',bienvenida:'light',cierre:'dar
 const S={tareas:{},metricas:{},calendarios:{},clientes:{},proyectos:{},presupuestos:{},avances:{},plantillas:{},config:{},eventos:{},notion:null,cal:null,ready:false,db:null,assets:null,user:null,me:null,downloads:null,tab:'inicio',detail:null,doc:{tpl:'propuesta',cli:'',pre:'',modo:'todo',periodo:'',numero:'',npre:'',ym:'',nc:(()=>{try{return JSON.parse(localStorage.getItem('pandito-nuevo-cliente')||'{}')}catch(e){return {}}})()},editTpl:'propuesta'};
 const COLS=['clientes','proyectos','presupuestos','avances','plantillas','config','eventos','metricas','calendarios','tareas'];
 const est=()=>({...DEF_EST,...(S.config.estudio||{})});
+// Corrector: español de Argentina (voseo). Palabras en inglés y de redes que no se marcan como error.
+const OR_OK='slide slides story stories reel reels post posts posteo posteos feed copy copys caption captions carrusel carruseles highlight highlights destacadas link links hashtag hashtags hook cta engagement insight insights brief briefing branding brand mood moodboard board inspo stock layout mockup mockups template templates canva notion drive instagram ig facebook fb tiktok whatsapp wsp linkedin youtube shorts live lives online offline delivery take away email emails mail mails newsletter landing web site sale sales off promo promos combo combos gift card giftcard black friday cyber monday hot weekend look looks outfit trend trends trending tips tip coffee break show showroom food foodie gym fitness spa skincare makeup selfie influencer influencers ugc ads meta reach likes like follow followers community manager cm marketing merchandising packaging lettering lifestyle storytelling unboxing behind scenes backstage making off checklist ok okey wow cool chill fresh vibes vibe premium sneak peek save the date'.split(' ');
+const orOk=w=>{const x=String(w||'').trim().toLowerCase().replace(/^[#@]/,'');return !!x&&(OR_OK.includes(x)||(est().palabrasOk||[]).includes(x)||/^[#@]/.test(String(w||'').trim())||/^https?:/.test(x))};
 const marca=()=>({...DEF_MARCA,...(S.config.marca||{})});
 const arr=c=>Object.entries(S[c]).map(([id,v])=>({id,...v}));
 const cliName=id=>S.clientes[id]?.nombre||'Sin cliente';
@@ -1011,17 +1014,20 @@ function formCal(cliId,ym){
   let OR=[];
   const ORF=[['nombre','Título'],['placas','Placas'],['copy','Caption']];
   const orDraw=()=>{const el=$('#cc_orres');if(!OR.length){el.innerHTML='<b>Sin errores de ortografía ni de tipeo.</b>';return}
-    el.innerHTML=`<b>${OR.length} ${OR.length===1?'cosa para revisar':'cosas para revisar'}</b>`+OR.map((o,n)=>`<div class="or"><span>Pieza ${o.i+1} · ${esc(o.l)}:</span> <s>${esc(o.bad)}</s>${o.reps.map((v,j)=>`<button type="button" class="ok" data-or="${n}" data-rep="${j}">${esc(v)}</button>`).join('')}<button type="button" data-orx="${n}">Ignorar</button><em>${esc(o.msg)}</em></div>`).join('')};
+    el.innerHTML=`<b>${OR.length} ${OR.length===1?'cosa para revisar':'cosas para revisar'}</b>`+OR.map((o,n)=>`<div class="or"><span>Pieza ${o.i+1} · ${esc(o.l)}:</span> <s>${esc(o.bad)}</s>${o.reps.map((v,j)=>`<button type="button" class="ok" data-or="${n}" data-rep="${j}">${esc(v)}</button>`).join('')}<button type="button" data-orx="${n}">Ignorar</button>${o.typo?`<button type="button" data-ordic="${n}" title="No marcarla más, para todo el equipo">Agregar al diccionario</button>`:''}<em>${esc(o.msg)}</em></div>`).join('')};
   $('#cc_orto').addEventListener('click',async e=>{const b=e.target;const segs=[];let txt='';
     rows.forEach((r,i)=>ORF.forEach(([k,l])=>{const v=r[k]||'';if(!v.trim())return;segs.push({i,k,l,start:txt.length,len:v.length});txt+=v+'\n\n'}));
     if(!segs.length){toast('Todavía no hay textos para revisar');return}
     b.disabled=true;b.textContent='Revisando…';
-    try{const r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:txt,language:'es',disabledRules:'WHITESPACE_RULE'})});if(!r.ok)throw r.status;const j=await r.json();
-      OR=(j.matches||[]).map(m=>{const sg=segs.find(x=>m.offset>=x.start&&m.offset+m.length<=x.start+x.len);if(!sg)return null;return{i:sg.i,k:sg.k,l:sg.l,off:m.offset-sg.start,len:m.length,bad:txt.substr(m.offset,m.length),msg:m.message||'',reps:(m.replacements||[]).slice(0,3).map(x=>x.value)}}).filter(o=>o&&o.bad.trim());
+    try{const r=await fetch('https://api.languagetool.org/v2/check',{method:'POST',body:new URLSearchParams({text:txt,language:'es-AR',disabledRules:'WHITESPACE_RULE'})});if(!r.ok)throw r.status;const j=await r.json();
+      OR=(j.matches||[]).map(m=>{const sg=segs.find(x=>m.offset>=x.start&&m.offset+m.length<=x.start+x.len);if(!sg)return null;return{i:sg.i,k:sg.k,l:sg.l,off:m.offset-sg.start,len:m.length,bad:txt.substr(m.offset,m.length),typo:m.rule?.issueType==='misspelling'||/MORFOLOGIK|SPELL/i.test(m.rule?.id||''),msg:m.message||'',reps:(m.replacements||[]).slice(0,3).map(x=>x.value)}}).filter(o=>o&&o.bad.trim()&&!(o.typo&&o.bad.trim().split(/\s+/).every(orOk)));
       $('#cc_orres').hidden=false;orDraw()}
     catch(err){toast('No se pudo revisar la ortografía ahora. Probá de nuevo en un rato.')}
     b.disabled=false;b.textContent='Revisar ortografía'});
-  $('#cc_orres').addEventListener('click',e=>{const x=e.target.closest('[data-orx]');if(x){OR.splice(+x.dataset.orx,1);orDraw();return}
+  $('#cc_orres').addEventListener('click',async e=>{const x=e.target.closest('[data-orx]');if(x){OR.splice(+x.dataset.orx,1);orDraw();return}
+    const dz=e.target.closest('[data-ordic]');if(dz){const w=OR[+dz.dataset.ordic].bad.trim().toLowerCase();const cur=S.config.estudio||{};
+      const lst=[...new Set([...(cur.palabrasOk||[]),w])];try{await save('config','estudio',{...cur,palabrasOk:lst},{silent:true})}catch(_e){return}
+      for(let n=OR.length-1;n>=0;n--)if(OR[n].bad.trim().toLowerCase()===w)OR.splice(n,1);orDraw();toast('“'+w+'” agregada al diccionario del estudio');return}
     const a=e.target.closest('[data-or]');if(!a)return;const o=OR[+a.dataset.or],nv=o.reps[+a.dataset.rep];const r=rows[o.i];if(!r)return;const v=r[o.k]||'';
     if(v.substr(o.off,o.len)!==o.bad){toast('Ese texto cambió. Tocá “Revisar ortografía” de nuevo.');return}
     r[o.k]=v.slice(0,o.off)+nv+v.slice(o.off+o.len);const d=nv.length-o.len;
