@@ -62,7 +62,7 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .st-pausado,.st-rechazado,.st-cerrado{color:var(--mut)}
 .list{display:flex;flex-direction:column}
 .li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
-.ta{align-items:flex-start}.ta-chk{padding-top:2px;cursor:pointer}.ta-chk input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}.ta-ok .t{text-decoration:line-through;opacity:.55}.ta-n{white-space:pre-wrap;margin-top:2px}.ta-list{max-height:420px;overflow:auto}.ta-h{margin-top:10px}.ta-h summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
+.ta{align-items:flex-start}.ta-chk{padding-top:2px;cursor:pointer}.ta-chk input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}.ta-ok .t{text-decoration:line-through;opacity:.55}.ta-n{white-space:pre-wrap;margin-top:2px}.ta-fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ta-fs a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:none;color:var(--ink);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ta-list{max-height:420px;overflow:auto}.ta-h{margin-top:10px}.ta-h summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
 .li:first-child{border-top:0}
 .li .t{font-weight:500}
 .li .m{color:var(--mut);font-size:13px}
@@ -444,7 +444,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-12-1';
+const APP_V='2026-12-12-2';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -897,7 +897,7 @@ const PRIOS=[['alta','Alta'],['media','Media'],['baja','Baja']];
 const taSort=(a,b)=>((a.fecha||'9999')+(a.prio==='alta'?0:a.prio==='baja'?2:1)).localeCompare((b.fecha||'9999')+(b.prio==='alta'?0:b.prio==='baja'?2:1));
 function taRow(t){const venc=t.fecha&&!t.hecha&&t.fecha<today(),hoy=t.fecha===today();
   const m=[cliName(t.clienteId)||'Estudio',t.resp?'para '+t.resp:'',t.fecha?(venc?'venció el ':hoy?'':'para el ')+(hoy?'hoy':fShort(t.fecha)):'',t.hecha?'hecha'+(t.hechaPor?' por '+t.hechaPor:''):''].filter(Boolean).map(esc).join(' · ');
-  return `<div class="li ta${t.hecha?' ta-ok':''}"><label class="ta-chk" title="${t.hecha?'Marcar como pendiente':'Marcar como hecha'}"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.hecha?'checked':''}></label><div style="flex:1;min-width:0;cursor:pointer" data-tarea="${esc(t.id)}"><div class="t">${esc(t.titulo||'Sin título')}${t.prio==='alta'&&!t.hecha?' <span class="pill" style="color:var(--hot,#FF5A3C)">urgente</span>':''}</div><div class="m"${venc?' style="color:var(--warn)"':''}>${m}${t.np?` · <a href="https://www.notion.so/${esc(String(t.np).replace(/-/g,''))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">ver en Notion</a>`:''}</div>${t.notas&&!t.hecha?`<div class="m ta-n">${esc(t.notas)}</div>`:''}</div></div>`}
+  return `<div class="li ta${t.hecha?' ta-ok':''}"><label class="ta-chk" title="${t.hecha?'Marcar como pendiente':'Marcar como hecha'}"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.hecha?'checked':''}></label><div style="flex:1;min-width:0;cursor:pointer" data-tarea="${esc(t.id)}"><div class="t">${esc(t.titulo||'Sin título')}${t.prio==='alta'&&!t.hecha?' <span class="pill" style="color:var(--hot,#FF5A3C)">urgente</span>':''}</div><div class="m"${venc?' style="color:var(--warn)"':''}>${m}${t.np?` · <a href="https://www.notion.so/${esc(String(t.np).replace(/-/g,''))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">ver en Notion</a>`:''}</div>${t.notas&&!t.hecha?`<div class="m ta-n">${esc(t.notas)}</div>`:''}${(t.archivos||[]).length?`<div class="ta-fs">${t.archivos.map(f=>`<a data-blob="${esc(f.id)}" href="#" target="_blank" rel="noopener" onclick="event.stopPropagation()">${/pdf/i.test(f.type||f.name)?'PDF':'IMG'} · ${esc(f.name)}</a>`).join('')}</div>`:''}</div></div>`}
 function taCard(){
   const f=S.taCli||'',all=arr('tareas').filter(t=>!f||(f==='_'?!t.clienteId:t.clienteId===f));
   const pend=all.filter(t=>!t.hecha).sort(taSort),hechas=all.filter(t=>t.hecha).sort((a,b)=>(b.hechaEl||'').localeCompare(a.hechaEl||''));
@@ -911,10 +911,18 @@ function formTarea(id){
   const t=id?S.tareas[id]:{clienteId:S.taCli&&S.taCli!=='_'?S.taCli:'',resp:quien(),prio:'media',fecha:''};
   const soc=sociosNom();
   const fields=[['titulo','Tarea *'],['clienteId','Marca','select',['',...arr('clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>c.id)]],['resp','Responsable','select',['',...new Set([...soc,...(t.resp&&!soc.includes(t.resp)?[t.resp]:[])])]],['fecha','Para cuándo','date'],['prio','Prioridad','select',PRIOS.map(p=>p[0])],['notas','Detalle / links','textarea']];
+  const files=[...(t.archivos||[])];
+  const fl=()=>files.map((f,i)=>`<span class="pill" style="margin:4px 6px 0 0">${esc(f.name)} <button type="button" class="x" style="font-size:14px;min-height:0" data-rf="${i}" aria-label="Quitar archivo">×</button></span>`).join('');
+  const extra=`<div style="margin-top:14px"><label class="f">Material gráfico (PDF, JPG o PNG, hasta 20 MB)<input id="ta_file" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" ${S.assets?'':'disabled'}></label><div id="ta_fl">${fl()}</div>${S.clientes[t.clienteId]?.notion||!id?'<p class="m" style="color:var(--mut);font-size:12.5px;margin:6px 0 0">Si la tarea es de una marca con tablero de Notion, los archivos también se suben a "Contenido gráfico" de su tarjeta.</p>':''}</div>`;
   openForm(id?'Editar tarea':'Nueva tarea',fields,{...t,__del:id?async()=>{const np=S.tareas[id]?.np;await del('tareas',id);if(np)taNotion({borrar:true,np}).catch(()=>{})}:null},async v=>{
     if(!v.titulo.trim()){toast('Escribí la tarea');throw 0}
     const nid=id||uid();
-    await save('tareas',nid,{...t,...v,titulo:v.titulo.trim(),...(id?{}:{creada:today(),creadaPor:quien()})});taSync(nid)},'','ta:'+(id||'nueva'));
+    await save('tareas',nid,{...t,...v,titulo:v.titulo.trim(),archivos:files,...(id?{}:{creada:today(),creadaPor:quien()})});taSync(nid)},extra,'ta:'+(id||'nueva'));
+  $('#ta_fl').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(b){files.splice(+b.dataset.rf,1);$('#ta_fl').innerHTML=fl();S.formChanged=true}});
+  $('#ta_file')?.addEventListener('change',async e=>{const list=[...e.target.files];if(!list.length||!S.assets)return;const sv=$('#mf .btn.pri');sv.disabled=true;
+    for(const f of list){if(!/\.(pdf|jpe?g|png)$/i.test(f.name)){toast(f.name+': solo PDF, JPG o PNG');continue}if(f.size>20e6){toast(f.name+' pesa más de 20 MB');continue}
+      try{toast('Subiendo '+f.name+'…');const r=await S.assets.upload(f);files.push({id:r.id,name:f.name,type:r.contentType||f.type})}catch(err){toast('No se pudo subir '+f.name+(err.code==='too_large'?' (es demasiado pesado)':''))}}
+    $('#ta_fl').innerHTML=fl();sv.disabled=false;e.target.value='';S.formChanged=true});
   [...$('#f_clienteId').options].forEach(o=>o.textContent=o.value?cliName(o.value):'Estudio (sin marca)');
   [...$('#f_resp').options].forEach(o=>{if(!o.value)o.textContent='Sin asignar'});
   [...$('#f_prio').options].forEach(o=>o.textContent=(PRIOS.find(p=>p[0]===o.value)||[,o.value])[1]);
@@ -928,9 +936,13 @@ async function taSync(id,quiet){const t=S.tareas[id];if(!t||TA_RUN.has(id)||!S.s
   try{const ds=String(S.clientes[t.clienteId]?.notion||'').trim();let np=t.np||'';
     if(np&&t.npDs!==ds){await taNotion({borrar:true,np}).catch(()=>{});np=''}
     if(!ds){if(t.np)await save('tareas',id,{...S.tareas[id],np:'',npDs:'',detEnv:''},{silent:true});return}
-    const r=await taNotion({ds,np,titulo:t.titulo,fecha:t.fecha||'',resp:t.resp||'',prio:t.prio||'',notas:t.notas||'',hecha:!!t.hecha,detEnv:np?t.detEnv||'':''});
-    if(r.np&&(r.np!==t.np||ds!==t.npDs||r.detEnv!==t.detEnv))await save('tareas',id,{...S.tareas[id],np:r.np,npDs:ds,detEnv:r.detEnv||''},{silent:true});
-    if(r.creada&&!quiet)toast('Tarea sumada a TRABAJOS EXTRAS en Notion');
+    const arch=(t.archivos||[]).map(f=>({path:f.id,name:f.name,type:f.type||''}));
+    if(!quiet&&arch.length&&(!np||arch.map(f=>f.path).join('|')!==(t.archEnv||'')))toast('Subiendo el material a Notion…');
+    const r=await taNotion({ds,np,titulo:t.titulo,fecha:t.fecha||'',resp:t.resp||'',prio:t.prio||'',notas:t.notas||'',hecha:!!t.hecha,detEnv:np?t.detEnv||'':'',archivos:arch,archEnv:np?t.archEnv||'':''});
+    const ae=r.archEnv||'';
+    if(r.np&&(r.np!==t.np||ds!==t.npDs||r.detEnv!==t.detEnv||ae!==(t.archEnv||'')))await save('tareas',id,{...S.tareas[id],np:r.np,npDs:ds,detEnv:r.detEnv||'',archEnv:ae},{silent:true});
+    if((r.archErr||[]).length&&!quiet)toast('No se pudo subir a Notion: '+r.archErr.join(', ')+'. Puede ser el peso (en Notion gratis el límite es 5 MB).');
+    else if(r.creada&&!quiet)toast('Tarea sumada a TRABAJOS EXTRAS en Notion');
   }catch(e){if(!quiet)toast('No se pudo pasar la tarea a Notion')}finally{TA_RUN.delete(id)}}
 // tareas cargadas antes de la conexión o que fallaron: se pasan al abrir la web
 function taPendientesNotion(){arr('tareas').filter(t=>!t.np&&!t.hecha&&S.clientes[t.clienteId]?.notion).forEach(t=>taSync(t.id,true))}
