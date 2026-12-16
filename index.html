@@ -62,7 +62,7 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .st-pausado,.st-rechazado,.st-cerrado{color:var(--mut)}
 .list{display:flex;flex-direction:column}
 .li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
-.ta{align-items:flex-start}.ta-chk{padding-top:2px;cursor:pointer}.ta-chk input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}.ta-ok .t{text-decoration:line-through;opacity:.55}.ta-n{white-space:pre-wrap;margin-top:2px}.reu-dt{min-width:44px;text-align:center;font-size:12px;color:var(--mut);line-height:1.1}.reu-dt b{display:block;font-size:20px;color:var(--ink)}.reu-res{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;color:var(--ink)}.ta-fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ta-fs a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:none;color:var(--ink);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ta-list{max-height:420px;overflow:auto}.ta-h{margin-top:10px}.ta-h summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
+.ta{align-items:flex-start}.ta-chk{padding-top:2px;cursor:pointer}.ta-chk input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}.ta-ok .t{text-decoration:line-through;opacity:.55}.ta-n{white-space:pre-wrap;margin-top:2px}.asg-box{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--sf2)}.asg{display:grid;grid-template-columns:130px 1fr 150px auto auto;gap:8px;align-items:center;margin-top:8px}.asg .x{background:none;border:0;font-size:18px;cursor:pointer;color:var(--mut)}@media(max-width:700px){.asg{grid-template-columns:1fr 1fr}.asg [data-k=titulo]{grid-column:1/-1;order:-1}}.reu-dt{min-width:44px;text-align:center;font-size:12px;color:var(--mut);line-height:1.1}.reu-dt b{display:block;font-size:20px;color:var(--ink)}.reu-res{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;color:var(--ink)}.ta-fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ta-fs a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:none;color:var(--ink);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ta-list{max-height:420px;overflow:auto}.ta-h{margin-top:10px}.ta-h summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
 .li:first-child{border-top:0}
 .li .t{font-weight:500}
 .li .m{color:var(--mut);font-size:13px}
@@ -445,7 +445,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-16-2';
+const APP_V='2026-12-16-3';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -921,32 +921,60 @@ function vReuniones(){
   ${prev.length?`<div class="card" style="margin-bottom:16px"><h2 style="margin:0 0 4px">Reuniones del calendario sin notas</h2>${prev.map(e=>`<div class="li"><div><div class="t">${esc(e.titulo)}</div><div class="m">${fShort(e.fecha)}${e.hora?' · '+esc(e.hora):''}${e.clienteId?' · '+esc(cliName(e.clienteId)):''}</div></div><button class="btn sm" data-reuev="${esc(e.id)}">Anotar</button></div>`).join('')}</div>`:''}
   <div class="card"><div class="row between" style="flex-wrap:wrap;gap:10px;margin-bottom:6px"><input id="reu_q" class="mini" placeholder="Buscar en las notas" value="${esc(S.reuQ||'')}" style="flex:1;min-width:200px"><select id="reu_cli" class="mini" aria-label="Filtrar por marca"><option value="">Todas las marcas</option><option value="_" ${f==='_'?'selected':''}>Equipo (sin marca)</option>${cls.map(c=>`<option value="${esc(c.id)}" ${f===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
   ${all.length?all.map(r=>{const pend=String(r.pendientes||'').split('\n').filter(x=>x.trim()).length;
-    return `<div class="li reu" data-reu="${esc(r.id)}" style="cursor:pointer;align-items:flex-start"><span class="dt reu-dt"><b>${r.fecha?+r.fecha.slice(8,10):'–'}</b>${r.fecha?MESC[+r.fecha.slice(5,7)-1]:''}</span><div style="flex:1;min-width:0"><div class="t">${esc(r.titulo||'Reunión')} <span class="pill" style="font-size:11px">${r.modalidad==='meet'?'Meet':'Presencial'}</span></div><div class="m">${[r.clienteId?cliName(r.clienteId):'Equipo',r.hora,r.asistentes].filter(Boolean).map(esc).join(' · ')}</div>${r.resumen?`<div class="m reu-res">${esc(r.resumen)}</div>`:''}${pend?`<div class="m" style="margin-top:4px">${pend} próximo${pend===1?'':'s'} paso${pend===1?'':'s'}${r.tareasOk?' · pasados a tareas':''}</div>`:''}</div></div>`}).join(''):`<p class="empty">${q||f?'No hay notas que coincidan.':'Todavía no hay notas. Tocá “Nueva reunión” para cargar la primera.'}</p>`}</div>`;
+    return `<div class="li reu" data-reu="${esc(r.id)}" style="cursor:pointer;align-items:flex-start"><span class="dt reu-dt"><b>${r.fecha?+r.fecha.slice(8,10):'–'}</b>${r.fecha?MESC[+r.fecha.slice(5,7)-1]:''}</span><div style="flex:1;min-width:0"><div class="t">${esc(r.titulo||'Reunión')} <span class="pill" style="font-size:11px">${r.modalidad==='meet'?'Meet':'Presencial'}</span></div><div class="m">${[r.clienteId?cliName(r.clienteId):'Equipo',r.hora,r.asistentes].filter(Boolean).map(esc).join(' · ')}</div>${r.resumen?`<div class="m reu-res">${esc(r.resumen)}</div>`:''}${(r.asig||[]).length?`<div class="m" style="margin-top:4px">${r.asig.map(a=>esc(a.resp)+': '+esc(a.titulo)+(a.fecha?' ('+fShort(a.fecha)+')':'')).join(' · ')}</div>`:''}</div></div>`}).join(''):`<p class="empty">${q||f?'No hay notas que coincidan.':'Todavía no hay notas. Tocá “Nueva reunión” para cargar la primera.'}</p>`}</div>`;
 }
 after.reuniones=()=>{$('#reu_cli')?.addEventListener('change',e=>{S.reuCli=e.target.value;render()});
   let t;$('#reu_q')?.addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{S.reuQ=e.target.value;render();const i=$('#reu_q');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)})};
+// mail de cada socio (Ajustes → Socios: Nombre | Rol | mail)
+const socioMail=n=>{const k=String(n||'').trim().toLowerCase();const s=(est().socios||[]).find(x=>(x.nombre||'').trim().split(/\s+/)[0].toLowerCase()===k);return s?.email||''};
+const menciones=t=>{const soc=sociosNom();return soc.filter(s=>new RegExp('@'+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')))};
+async function avisarAsignaciones(items){if(!items.length||!S.sb)return;
+  try{const {data,error}=await S.sb.functions.invoke('avisos',{body:{asignaciones:items,quien:quien()||'Alguien del equipo',url:location.origin+location.pathname}});
+    if(error||data?.error)throw data||error;toast('Aviso por mail enviado a '+[...new Set(items.map(x=>x.para))].join(', '))}
+  catch(e){toast(e?.error==='sin_configurar'?'Las tareas quedaron cargadas. El mail todavía no sale: falta conectar el Apps Script de avisos.':'Las tareas quedaron cargadas, pero no se pudo mandar el mail')}}
 function formReu(id,evId){
   const ev=evId?S.eventos[evId]:null;
   const r=id?S.reuniones[id]:{titulo:ev?.titulo||'',fecha:ev?.fecha||today(),hora:ev?.hora||'',clienteId:ev?.clienteId||'',modalidad:/meet\.google/.test(ev?.lugar||'')?'meet':'presencial',lugar:/meet\.google/.test(ev?.lugar||'')?'':(ev?.lugar||''),meet:/meet\.google/.test(ev?.lugar||'')?ev.lugar:'',asistentes:sociosNom().join(', '),evId:evId||''};
-  const fields=[['titulo','Reunión *'],['fecha','Fecha','date'],['hora','Hora','time'],['clienteId','Marca','select',['',...arr('clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>c.id)]],['modalidad','Modalidad','select',MODOS.map(m=>m[0])],['lugar','Lugar'],['meet','Link de Meet'],['asistentes','Quiénes estuvieron'],['resumen','Resumen: qué se habló','textarea'],['acuerdos','Acuerdos y decisiones','textarea'],['pendientes','Próximos pasos (uno por línea; podés empezar con el nombre: "Julián: mandar presupuesto")','textarea']];
-  const extra=`<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sm ghost" id="reu_newmeet" href="https://meet.google.com/new" target="_blank" rel="noopener">Crear un Meet nuevo</a>${id?`<button type="button" class="btn sm" id="reu_tareas">${r.tareasOk?'Pasar de nuevo los próximos pasos a tareas':'Pasar próximos pasos a tareas'}</button>`:''}</div>`;
+  const soc=sociosNom();
+  let asig=JSON.parse(JSON.stringify(r.asig||[]));if(!asig.length)asig=[{resp:'',titulo:'',fecha:''}];
+  const fields=[['titulo','Reunión *'],['fecha','Fecha','date'],['hora','Hora','time'],['clienteId','Marca','select',['',...arr('clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>c.id)]],['modalidad','Modalidad','select',MODOS.map(m=>m[0])],['lugar','Lugar'],['meet','Link de Meet'],['asistentes','Quiénes estuvieron'],['resumen','Resumen: qué se habló (mencioná con @Nombre)','textarea'],['acuerdos','Acuerdos y decisiones','textarea'],['pendientes','Otras notas o próximos pasos sin responsable','textarea']];
+  const asRow=(a,i)=>`<div class="asg" data-i="${i}"><select data-k="resp" aria-label="Responsable"><option value="">¿Quién?</option>${soc.map(s=>`<option ${s===a.resp?'selected':''}>${esc(s)}</option>`).join('')}</select><input data-k="titulo" value="${esc(a.titulo||'')}" placeholder="Qué tiene que hacer (podés mencionar a otro con @Nombre)" lang="es" spellcheck="true"><input type="date" data-k="fecha" value="${esc(a.fecha||'')}" aria-label="Deadline" title="Deadline">${a.tareaId?`<span class="pill" title="Ya está en Tareas${a.avisado?' y se avisó por mail':''}">${S.tareas[a.tareaId]?.hecha?'hecha':'en tareas'}</span>`:''}<button type="button" class="x" data-asx="${i}" aria-label="Quitar">×</button></div>`;
+  const extra=`<div class="asg-box"><div class="row between"><h3 style="margin:0">Tareas del equipo</h3><span class="m" style="color:var(--mut);font-size:12.5px">Cada responsable recibe un mail con su tarea y el deadline</span></div><div id="asg_rows">${asig.map(asRow).join('')}</div><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px"><button type="button" class="btn sm" id="asg_add">+ Tarea</button><span class="m" style="color:var(--mut);font-size:12.5px;margin-left:6px">Mencionar:</span>${soc.map(s=>`<button type="button" class="btn sm ghost" data-men="${esc(s)}">@${esc(s)}</button>`).join('')}</div></div>
+   <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sm ghost" id="reu_newmeet" href="https://meet.google.com/new" target="_blank" rel="noopener">Crear un Meet nuevo</a></div>`;
+  const leer=()=>{document.querySelectorAll('#asg_rows .asg').forEach(el=>{const a=asig[+el.dataset.i];if(!a)return;el.querySelectorAll('[data-k]').forEach(x=>a[x.dataset.k]=x.value)})};
+  let lastFocus=null;
   openForm(id?'Notas de la reunión':'Nueva reunión',fields,{...r,__del:id?()=>del('reuniones',id):null},async v=>{
     if(!v.titulo.trim()){toast('Poné un nombre a la reunión');throw 0}
     if(v.meet&&!safeUrl(v.meet)){toast('El link de Meet no es válido');throw 0}
-    await save('reuniones',id||uid(),{...r,...v,titulo:v.titulo.trim(),...(id?{}:{creada:today(),creadaPor:quien()})})},extra,'reu:'+(id||evId||'nueva'));
+    leer();const filas=asig.filter(a=>a.titulo.trim());
+    if(filas.some(a=>!a.resp)){toast('Elegí quién se encarga de cada tarea');throw 0}
+    const rid=id||uid(),base=v.titulo.trim(),cli=v.clienteId,mails=[];
+    for(const a of filas){const notas=`De la reunión “${base}” del ${fShort(v.fecha)}`+(menciones(a.titulo).length?`\nMenciona a: ${menciones(a.titulo).join(', ')}`:'');
+      const tt=a.titulo.trim().charAt(0).toUpperCase()+a.titulo.trim().slice(1);
+      const prev=a.tareaId&&S.tareas[a.tareaId];
+      const cambio=!prev||prev.titulo!==tt||prev.resp!==a.resp||(prev.fecha||'')!==(a.fecha||'');
+      if(!a.tareaId)a.tareaId=uid();
+      if(cambio){await save('tareas',a.tareaId,{...(prev||{prio:'media',creada:today(),creadaPor:quien()}),titulo:tt,resp:a.resp,fecha:a.fecha||'',clienteId:cli,notas,reunionId:rid},{silent:true});taSync(a.tareaId,true);
+        const item={titulo:tt,fecha:a.fecha||'',marca:cli?cliName(cli):'',reunion:base,fechaReu:v.fecha};
+        mails.push({...item,para:a.resp,tipo:'asignada'});menciones(a.titulo).filter(n=>n!==a.resp).forEach(n=>mails.push({...item,para:n,tipo:'mencion',resp:a.resp}));
+        a.avisado=today()}}
+    const prevMen=new Set(menciones((r.resumen||'')+' '+(r.acuerdos||'')+' '+(r.pendientes||'')));
+    menciones(v.resumen+' '+v.acuerdos+' '+v.pendientes).filter(n=>!prevMen.has(n)).forEach(n=>mails.push({titulo:'',para:n,tipo:'nota',reunion:base,fechaReu:v.fecha,marca:cli?cliName(cli):''}));
+    await save('reuniones',rid,{...r,...v,titulo:base,asig:filas,...(id?{}:{creada:today(),creadaPor:quien()})});
+    const yo=quien();const envio=mails.filter(m=>m.tipo==='asignada'||m.para!==yo);if(envio.length)avisarAsignaciones(envio.map(m=>({...m,mail:socioMail(m.para)})));
+  },extra,'reu:'+(id||evId||'nueva'));
   [...$('#f_clienteId').options].forEach(o=>o.textContent=o.value?cliName(o.value):'Equipo (sin marca)');
   [...$('#f_modalidad').options].forEach(o=>o.textContent=(MODOS.find(m=>m[0]===o.value)||[,o.value])[1]);
-  ['resumen','acuerdos','pendientes'].forEach(k=>{const x=$('#f_'+k);x.rows=k==='resumen'?7:4;x.setAttribute('lang','es');x.spellcheck=true});
+  ['resumen','acuerdos','pendientes'].forEach(k=>{const x=$('#f_'+k);x.rows=k==='resumen'?7:3;x.setAttribute('lang','es');x.spellcheck=true});
   const modo=()=>{const meet=$('#f_modalidad').value==='meet';$('#f_meet').closest('label').style.display=meet?'':'none';$('#reu_newmeet').style.display=meet?'':'none';$('#f_lugar').closest('label').style.display=meet?'none':''};
   $('#f_modalidad').addEventListener('change',modo);modo();
-  $('#reu_tareas')?.addEventListener('click',async()=>{
-    const lines=$('#f_pendientes').value.split('\n').map(x=>x.replace(/^[\s\-•*·\d.)]+/,'').trim()).filter(Boolean);
-    if(!lines.length){toast('No hay próximos pasos cargados');return}
-    const soc=sociosNom(),cli=$('#f_clienteId').value,base=$('#f_titulo').value.trim()||r.titulo;
-    for(const l of lines){const m=l.match(/^([^:]{2,20}):\s*(.+)$/);const resp=m&&soc.find(s=>s.toLowerCase()===m[1].trim().toLowerCase());
-      const nid=uid();const tt=resp?m[2]:l;await save('tareas',nid,{titulo:tt.charAt(0).toUpperCase()+tt.slice(1),clienteId:cli,resp:resp||'',prio:'media',fecha:'',notas:'De la reunión “'+base+'” del '+fShort($('#f_fecha').value||r.fecha),creada:today(),creadaPor:quien()});taSync(nid,true)}
-    await save('reuniones',id,{...S.reuniones[id],tareasOk:today()},{silent:true});
-    toast(lines.length+(lines.length===1?' tarea creada':' tareas creadas')+' en Inicio')});
+  const box=$('.asg-box');
+  $('#mf').addEventListener('focusin',e=>{if(e.target.matches('textarea,#asg_rows input[data-k=titulo]'))lastFocus=e.target});
+  box.addEventListener('click',e=>{
+    if(e.target.id==='asg_add'){leer();asig.push({resp:'',titulo:'',fecha:''});$('#asg_rows').innerHTML=asig.map(asRow).join('');$('#asg_rows .asg:last-child [data-k=resp]').focus();S.formChanged=true;return}
+    const x=e.target.closest('[data-asx]');if(x){leer();asig.splice(+x.dataset.asx,1);if(!asig.length)asig.push({resp:'',titulo:'',fecha:''});$('#asg_rows').innerHTML=asig.map(asRow).join('');S.formChanged=true;return}
+    const m=e.target.closest('[data-men]');if(m){const el=lastFocus&&document.body.contains(lastFocus)?lastFocus:$('#f_resumen');const t='@'+m.dataset.men+' ';const p=el.selectionStart??el.value.length;
+      el.value=el.value.slice(0,p)+(p&&!/\s$/.test(el.value.slice(0,p))?' ':'')+t+el.value.slice(el.selectionEnd??p);el.focus();S.formChanged=true}});
 }
 
 /* ================= tareas pendientes por marca ================= */
@@ -1650,7 +1678,7 @@ function vAjustes(){
   <div class="card"><h2>Contacto y cobro</h2><div class="fg">${F('email','Mail','email')}${F('tel','WhatsApp')}${F('instagram','Instagram')}${F('web','Web')}${F('horario','Horario de respuesta')}${F('alias','Alias')}${F('cbu','CBU / CVU')}${F('banco','Banco o billetera')}${F('titular','Titular de la cuenta')}</div></div>
   <div class="card"><h2>Condiciones de trabajo</h2><div class="fg">${F('diasFeedback','Días hábiles para feedback','number')}${F('rondas','Rondas de cambios por pieza','number')}${F('ajusteMeses','Ajuste por IPC cada (meses)','number')}${F('vigenciaDias','Vigencia de presupuestos (días)','number')}${F('senaPct','Seña por defecto (%)','number')}${F('diasResguardo','Días de resguardo de archivos','number')}</div></div>
   <div class="card"><h2>Invitaciones y avisos</h2><p class="m" style="color:var(--mut);font-size:13px;margin-top:0">Cada evento del calendario se manda como invitación de Google Calendar a estos mails, y cuando alguien hace cambios en la web les llega un aviso por mail. Uno por línea.</p><label class="f">Mails de los socios<textarea id="e_invitados">${esc(String(e.invitados||'').split(/[\s,;]+/).filter(Boolean).join('\n'))}</textarea></label></div>
-  <div class="card"><h2>Socios</h2><p class="m" style="color:var(--mut);font-size:13px;margin-top:0">Aparecen en la guía de bienvenida y como responsables de proyectos. Uno por línea: Nombre | Rol</p><label class="f">Equipo<textarea id="e_socios">${esc(e.socios.map(s=>s.nombre+(s.rol?' | '+s.rol:'')).join('\n'))}</textarea></label></div>
+  <div class="card"><h2>Socios</h2><p class="m" style="color:var(--mut);font-size:13px;margin-top:0">Aparecen en la guía de bienvenida y como responsables de tareas. Uno por línea: Nombre | Rol | mail (el mail es para avisarle sus tareas).</p><label class="f">Equipo<textarea id="e_socios">${esc(e.socios.map(s=>s.nombre+' | '+(s.rol||'')+(s.email?' | '+s.email:'')).join('\n'))}</textarea></label></div>
   <div class="card"><h2>Identidad visual de los documentos</h2><div class="fg">
    ${['primario','oscuro','claro','suave'].map(k=>`<label class="f">${{primario:'Color principal',oscuro:'Color oscuro',claro:'Fondo claro',suave:'Color suave'}[k]}<span class="row" style="flex-wrap:nowrap"><input type="color" id="m_${k}c" value="${esc(m[k])}" style="width:48px;height:42px;padding:2px"><input id="m_${k}" value="${esc(m[k])}" style="flex:1"></span></label>`).join('')}
    <label class="f">Tipografía (Google Fonts)<select id="m_fuente">${['Poppins','Montserrat','DM Sans','Outfit','Manrope','Space Grotesk','Syne','Archivo','Sora','Lexend'].map(f=>`<option ${f===m.fuente?'selected':''}>${f}</option>`).join('')}</select></label>
@@ -1664,7 +1692,7 @@ after.ajustes=()=>{
   $('#m_logo')?.addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!S.assets)return;try{toast('Subiendo logo…');const r=await S.assets.upload(f);logoId=r.id;toast('Logo cargado: guardá los ajustes')}catch(err){toast('No se pudo subir el logo')}});
   $('#m_nologo')?.addEventListener('click',()=>{logoId='';toast('Guardá los ajustes para volver al logo provisorio')});
   $('#ef').addEventListener('submit',async ev=>{ev.preventDefault();const e={};Object.keys(DEF_EST).forEach(k=>{const el=$('#e_'+k);if(!el)return;e[k]=typeof DEF_EST[k]==='number'?Number(el.value):el.value});
-    e.socios=$('#e_socios').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(x=>x[0]).map(([nombre,rol])=>({nombre,rol:rol||''}));
+    e.socios=$('#e_socios').value.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(x=>x[0]).map(([nombre,rol,email])=>({nombre,rol:rol||'',email:/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email||'')?email:''}));
     const m={primario:$('#m_primario').value,oscuro:$('#m_oscuro').value,claro:$('#m_claro').value,suave:$('#m_suave').value,fuente:$('#m_fuente').value,logoId};
     loadFont(m.fuente);
     try{await save('config','estudio',{...(S.config.estudio||{}),...e});await save('config','marca',m);toast('Ajustes guardados')}catch(err){}});
