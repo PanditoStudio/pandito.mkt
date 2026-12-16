@@ -62,7 +62,7 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .st-pausado,.st-rechazado,.st-cerrado{color:var(--mut)}
 .list{display:flex;flex-direction:column}
 .li{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
-.ta{align-items:flex-start}.ta-chk{padding-top:2px;cursor:pointer}.ta-chk input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}.ta-ok .t{text-decoration:line-through;opacity:.55}.ta-n{white-space:pre-wrap;margin-top:2px}.ta-fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ta-fs a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:none;color:var(--ink);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ta-list{max-height:420px;overflow:auto}.ta-h{margin-top:10px}.ta-h summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
+.ta{align-items:flex-start}.ta-chk{padding-top:2px;cursor:pointer}.ta-chk input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}.ta-ok .t{text-decoration:line-through;opacity:.55}.ta-n{white-space:pre-wrap;margin-top:2px}.reu-dt{min-width:44px;text-align:center;font-size:12px;color:var(--mut);line-height:1.1}.reu-dt b{display:block;font-size:20px;color:var(--ink)}.reu-res{white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;color:var(--ink)}.ta-fs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ta-fs a{font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;text-decoration:none;color:var(--ink);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ta-list{max-height:420px;overflow:auto}.ta-h{margin-top:10px}.ta-h summary{cursor:pointer;font-size:13px;color:var(--mut);padding:6px 0}
 .li:first-child{border-top:0}
 .li .t{font-weight:500}
 .li .m{color:var(--mut);font-size:13px}
@@ -444,7 +444,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-12-2';
+const APP_V='2026-12-16-1';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -714,8 +714,8 @@ const isNuevo=k=>!!TPL[k]?.nuevo;
 const COVER={propuesta:'dark',propuesta360:'dark',bienvenida:'light',cierre:'dark',metricas:'light'};
 
 /* ================= estado ================= */
-const S={tareas:{},metricas:{},calendarios:{},clientes:{},proyectos:{},presupuestos:{},avances:{},plantillas:{},config:{},eventos:{},notion:null,cal:null,ready:false,db:null,assets:null,user:null,me:null,downloads:null,tab:'inicio',detail:null,doc:{tpl:'propuesta',cli:'',pre:'',modo:'todo',periodo:'',numero:'',npre:'',ym:'',nc:(()=>{try{return JSON.parse(localStorage.getItem('pandito-nuevo-cliente')||'{}')}catch(e){return {}}})()},editTpl:'propuesta'};
-const COLS=['clientes','proyectos','presupuestos','avances','plantillas','config','eventos','metricas','calendarios','tareas'];
+const S={reuniones:{},tareas:{},metricas:{},calendarios:{},clientes:{},proyectos:{},presupuestos:{},avances:{},plantillas:{},config:{},eventos:{},notion:null,cal:null,ready:false,db:null,assets:null,user:null,me:null,downloads:null,tab:'inicio',detail:null,doc:{tpl:'propuesta',cli:'',pre:'',modo:'todo',periodo:'',numero:'',npre:'',ym:'',nc:(()=>{try{return JSON.parse(localStorage.getItem('pandito-nuevo-cliente')||'{}')}catch(e){return {}}})()},editTpl:'propuesta'};
+const COLS=['clientes','proyectos','presupuestos','avances','plantillas','config','eventos','metricas','calendarios','tareas','reuniones'];
 const est=()=>({...DEF_EST,...(S.config.estudio||{})});
 // Corrector: español de Argentina (voseo). Palabras en inglés y de redes que no se marcan como error.
 const OR_OK='slide slides story stories reel reels post posts posteo posteos feed copy copys caption captions carrusel carruseles highlight highlights destacadas link links hashtag hashtags hook cta engagement insight insights brief briefing branding brand mood moodboard board inspo stock layout mockup mockups template templates canva notion drive instagram ig facebook fb tiktok whatsapp wsp linkedin youtube shorts live lives online offline delivery take away email emails mail mails newsletter landing web site sale sales off promo promos combo combos gift card giftcard black friday cyber monday hot weekend look looks outfit trend trends trending tips tip coffee break show showroom food foodie gym fitness spa skincare makeup selfie influencer influencers ugc ads meta reach likes like follow followers community manager cm marketing merchandising packaging lettering lifestyle storytelling unboxing behind scenes backstage making off checklist ok okey wow cool chill fresh vibes vibe premium sneak peek save the date'.split(' ');
@@ -739,6 +739,7 @@ function cambioDesc(col,id,d){d=d||{};const cn=x=>S.clientes[x]?.nombre||'';cons
    case 'calendarios':return `Calendario de contenido · ${cn(d.cli)||id.split('_')[0]} · ${ymL(d.ym||id.split('_')[1])}`;
    case 'metricas':return `Métricas · ${cn(d.cli)||id.split('_')[0]} · ${ymL(d.ym||id.split('_')[1])}`;
    case 'eventos':return 'Evento del calendario'+(d.titulo?': '+d.titulo:'');
+   case 'reuniones':return `Notas de reunión${cn(d.clienteId)?' con '+cn(d.clienteId):''}: ${d.titulo||''}`;
    case 'tareas':return `Tarea${cn(d.clienteId)?' de '+cn(d.clienteId):''}: ${d.titulo||''}${d.hecha?' (hecha)':''}`;
    case 'plantillas':return 'Plantilla '+(TPL[id]?.nombre||id);
    case 'config':return id==='estudio'?'Ajustes del estudio':id==='marca'?'Identidad visual de los documentos':'';
@@ -765,7 +766,7 @@ async function del(col,id){
 }
 
 /* ================= navegación ================= */
-const TABS=[['inicio','Inicio'],['clientes','Clientes'],['presupuestos','Presupuestos'],['documentos','Documentos'],['calendario','Calendario'],['plantillas','Plantillas'],['ajustes','Ajustes']];
+const TABS=[['inicio','Inicio'],['clientes','Clientes'],['presupuestos','Presupuestos'],['documentos','Documentos'],['calendario','Calendario'],['reuniones','Reuniones'],['plantillas','Plantillas'],['ajustes','Ajustes']];
 function nav(){$('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" aria-current="${S.tab===k}">${l}</button>`).join('')}
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)go(b.dataset.tab)});
 function go(tab,detail=null){S.tab=tab;S.detail=detail;try{history.replaceState(null,'','#'+tab)}catch(e){}render();window.scrollTo(0,0)}
@@ -776,7 +777,7 @@ function render(){
   if(!S.authed){$('#tabs').innerHTML='';$('#main').innerHTML=S.authState?vLogin():'<p class="empty">Cargando el estudio…</p>';bindLogin();return}
   nav();
   const m=marca();document.documentElement.style.setProperty('--brand',m.primario);
-  const f={inicio:vInicio,clientes:vClientes,presupuestos:vPresupuestos,documentos:vDocumentos,calendario:vCalendario,plantillas:vPlantillas,ajustes:vAjustes}[S.tab]||vInicio;
+  const f={inicio:vInicio,clientes:vClientes,presupuestos:vPresupuestos,documentos:vDocumentos,calendario:vCalendario,reuniones:vReuniones,plantillas:vPlantillas,ajustes:vAjustes}[S.tab]||vInicio;
   const banner='';
   $('#main').innerHTML=banner+f();
   after[S.tab]?.();
@@ -856,7 +857,7 @@ function formEv(id,fecha){
   },extra,'ev:'+(id||'nuevo'));
   const sel=$('#f_clienteId');[...sel.options].forEach(o=>o.textContent=o.value?cliName(o.value):'Sin marca');
   const st=$('#f_tipo');[...st.options].forEach(o=>o.textContent=(TIPOS_EV.find(t=>t[0]===o.value)||[,o.value])[1]);
-  if(id)$('#mf .row.between')?.insertAdjacentHTML('beforebegin',`<p style="margin:14px 0 0"><a href="${esc(gcalUrl(ev))}" target="_blank" rel="noopener">Abrir en Google Calendar e invitar</a></p>`);
+  if(id)$('#mf .row.between')?.insertAdjacentHTML('beforebegin',`<p style="margin:14px 0 0"><a href="${esc(gcalUrl(ev))}" target="_blank" rel="noopener">Abrir en Google Calendar e invitar</a> · <a href="#" data-reuev="${esc(id)}">${arr('reuniones').some(r=>r.evId===id)?'Ver las notas de la reunión':'Anotar lo que se habló'}</a></p>`);
 }
 
 /* ================= totales de presupuesto ================= */
@@ -890,6 +891,46 @@ function vInicio(){
    <div class="card"><div class="row between"><h2 style="margin:0">Próximos eventos</h2><button class="btn sm ghost" data-tabgo="calendario">Ver calendario</button></div>${prox.length?prox.map(evRow).join(''):'<p class="empty">Nada agendado en los próximos 30 días.</p>'}
    ${pe.length?`<h3 style="margin-top:18px">Presupuestos esperando respuesta</h3>${pe.map(p=>`<div class="li" style="cursor:pointer" data-pre="${esc(p.id)}"><div><div class="t">${esc(p.numero)} · ${esc(cliName(p.clienteId))}</div><div class="m">${money(tot(p).m,curP(p))}/mes</div></div><span class="pill st-enviado">enviado</span></div>`).join('')}`:''}</div>
   </div>`;
+}
+
+/* ================= reuniones (notas y resúmenes) ================= */
+const MODOS=[['presencial','Presencial'],['meet','Google Meet']];
+const reuSort=(a,b)=>((b.fecha||'')+(b.hora||'')).localeCompare((a.fecha||'')+(a.hora||''));
+function vReuniones(){
+  const f=S.reuCli||'',q=(S.reuQ||'').toLowerCase();
+  const all=arr('reuniones').filter(r=>(!f||(f==='_'?!r.clienteId:r.clienteId===f))&&(!q||[r.titulo,r.resumen,r.acuerdos,r.pendientes,r.asistentes,cliName(r.clienteId)].join(' ').toLowerCase().includes(q))).sort(reuSort);
+  const prev=arr('eventos').filter(e=>e.fecha<=today()&&e.fecha>=addDays(today(),-30)&&(e.tipo==='marca'||e.tipo==='equipo')&&!arr('reuniones').some(r=>r.evId===e.id)).sort(evSort).reverse().slice(0,5);
+  const cls=arr('clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  return `<div class="row between" style="align-items:flex-end;margin-bottom:14px"><div><h1>Reuniones</h1><p class="sub" style="margin:0">Lo que se habla en cada reunión, presencial o por Meet: resumen, acuerdos y próximos pasos.</p></div><button class="btn pri" data-a="nuevaReu">Nueva reunión</button></div>
+  ${prev.length?`<div class="card" style="margin-bottom:16px"><h2 style="margin:0 0 4px">Reuniones del calendario sin notas</h2>${prev.map(e=>`<div class="li"><div><div class="t">${esc(e.titulo)}</div><div class="m">${fShort(e.fecha)}${e.hora?' · '+esc(e.hora):''}${e.clienteId?' · '+esc(cliName(e.clienteId)):''}</div></div><button class="btn sm" data-reuev="${esc(e.id)}">Anotar</button></div>`).join('')}</div>`:''}
+  <div class="card"><div class="row between" style="flex-wrap:wrap;gap:10px;margin-bottom:6px"><input id="reu_q" class="mini" placeholder="Buscar en las notas" value="${esc(S.reuQ||'')}" style="flex:1;min-width:200px"><select id="reu_cli" class="mini" aria-label="Filtrar por marca"><option value="">Todas las marcas</option><option value="_" ${f==='_'?'selected':''}>Equipo (sin marca)</option>${cls.map(c=>`<option value="${esc(c.id)}" ${f===c.id?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
+  ${all.length?all.map(r=>{const pend=String(r.pendientes||'').split('\n').filter(x=>x.trim()).length;
+    return `<div class="li reu" data-reu="${esc(r.id)}" style="cursor:pointer;align-items:flex-start"><span class="dt reu-dt"><b>${r.fecha?+r.fecha.slice(8,10):'–'}</b>${r.fecha?MESC[+r.fecha.slice(5,7)-1]:''}</span><div style="flex:1;min-width:0"><div class="t">${esc(r.titulo||'Reunión')} <span class="pill" style="font-size:11px">${r.modalidad==='meet'?'Meet':'Presencial'}</span></div><div class="m">${[r.clienteId?cliName(r.clienteId):'Equipo',r.hora,r.asistentes].filter(Boolean).map(esc).join(' · ')}</div>${r.resumen?`<div class="m reu-res">${esc(r.resumen)}</div>`:''}${pend?`<div class="m" style="margin-top:4px">${pend} próximo${pend===1?'':'s'} paso${pend===1?'':'s'}${r.tareasOk?' · pasados a tareas':''}</div>`:''}</div></div>`}).join(''):`<p class="empty">${q||f?'No hay notas que coincidan.':'Todavía no hay notas. Tocá “Nueva reunión” para cargar la primera.'}</p>`}</div>`;
+}
+after.reuniones=()=>{$('#reu_cli')?.addEventListener('change',e=>{S.reuCli=e.target.value;render()});
+  let t;$('#reu_q')?.addEventListener('input',e=>{clearTimeout(t);t=setTimeout(()=>{S.reuQ=e.target.value;render();const i=$('#reu_q');i.focus();i.setSelectionRange(i.value.length,i.value.length)},300)})};
+function formReu(id,evId){
+  const ev=evId?S.eventos[evId]:null;
+  const r=id?S.reuniones[id]:{titulo:ev?.titulo||'',fecha:ev?.fecha||today(),hora:ev?.hora||'',clienteId:ev?.clienteId||'',modalidad:/meet\.google/.test(ev?.lugar||'')?'meet':'presencial',lugar:/meet\.google/.test(ev?.lugar||'')?'':(ev?.lugar||''),meet:/meet\.google/.test(ev?.lugar||'')?ev.lugar:'',asistentes:sociosNom().join(', '),evId:evId||''};
+  const fields=[['titulo','Reunión *'],['fecha','Fecha','date'],['hora','Hora','time'],['clienteId','Marca','select',['',...arr('clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>c.id)]],['modalidad','Modalidad','select',MODOS.map(m=>m[0])],['lugar','Lugar'],['meet','Link de Meet'],['asistentes','Quiénes estuvieron'],['resumen','Resumen: qué se habló','textarea'],['acuerdos','Acuerdos y decisiones','textarea'],['pendientes','Próximos pasos (uno por línea; podés empezar con el nombre: "Julián: mandar presupuesto")','textarea']];
+  const extra=`<div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><a class="btn sm ghost" id="reu_newmeet" href="https://meet.google.com/new" target="_blank" rel="noopener">Crear un Meet nuevo</a>${id?`<button type="button" class="btn sm" id="reu_tareas">${r.tareasOk?'Pasar de nuevo los próximos pasos a tareas':'Pasar próximos pasos a tareas'}</button>`:''}</div>`;
+  openForm(id?'Notas de la reunión':'Nueva reunión',fields,{...r,__del:id?()=>del('reuniones',id):null},async v=>{
+    if(!v.titulo.trim()){toast('Poné un nombre a la reunión');throw 0}
+    if(v.meet&&!safeUrl(v.meet)){toast('El link de Meet no es válido');throw 0}
+    await save('reuniones',id||uid(),{...r,...v,titulo:v.titulo.trim(),...(id?{}:{creada:today(),creadaPor:quien()})})},extra,'reu:'+(id||evId||'nueva'));
+  [...$('#f_clienteId').options].forEach(o=>o.textContent=o.value?cliName(o.value):'Equipo (sin marca)');
+  [...$('#f_modalidad').options].forEach(o=>o.textContent=(MODOS.find(m=>m[0]===o.value)||[,o.value])[1]);
+  ['resumen','acuerdos','pendientes'].forEach(k=>{const x=$('#f_'+k);x.rows=k==='resumen'?7:4;x.setAttribute('lang','es');x.spellcheck=true});
+  const modo=()=>{const meet=$('#f_modalidad').value==='meet';$('#f_meet').closest('label').style.display=meet?'':'none';$('#reu_newmeet').style.display=meet?'':'none';$('#f_lugar').closest('label').style.display=meet?'none':''};
+  $('#f_modalidad').addEventListener('change',modo);modo();
+  $('#reu_tareas')?.addEventListener('click',async()=>{
+    const lines=$('#f_pendientes').value.split('\n').map(x=>x.replace(/^[\s\-•*·\d.)]+/,'').trim()).filter(Boolean);
+    if(!lines.length){toast('No hay próximos pasos cargados');return}
+    const soc=sociosNom(),cli=$('#f_clienteId').value,base=$('#f_titulo').value.trim()||r.titulo;
+    for(const l of lines){const m=l.match(/^([^:]{2,20}):\s*(.+)$/);const resp=m&&soc.find(s=>s.toLowerCase()===m[1].trim().toLowerCase());
+      const nid=uid();const tt=resp?m[2]:l;await save('tareas',nid,{titulo:tt.charAt(0).toUpperCase()+tt.slice(1),clienteId:cli,resp:resp||'',prio:'media',fecha:'',notas:'De la reunión “'+base+'” del '+fShort($('#f_fecha').value||r.fecha),creada:today(),creadaPor:quien()});taSync(nid,true)}
+    await save('reuniones',id,{...S.reuniones[id],tareasOk:today()},{silent:true});
+    toast(lines.length+(lines.length===1?' tarea creada':' tareas creadas')+' en Inicio')});
 }
 
 /* ================= tareas pendientes por marca ================= */
@@ -1622,6 +1663,8 @@ $('#main').addEventListener('click',async e=>{
   if(el=t.closest('[data-pay]')){e.preventDefault();e.stopPropagation();el.disabled=true;await togglePay(el.dataset.pay,el.dataset.m);return}
   if(el=t.closest('[data-tdone]'))return;
   if(el=t.closest('[data-tarea]')){formTarea(el.dataset.tarea);return}
+  if(el=t.closest('[data-reu]')){formReu(el.dataset.reu);return}
+  if(el=t.closest('[data-reuev]')){const r=arr('reuniones').find(x=>x.evId===el.dataset.reuev);r?formReu(r.id):formReu(null,el.dataset.reuev);return}
   if(el=t.closest('[data-ev]')){formEv(el.dataset.ev);return}
   if(el=t.closest('[data-cal]')){const v=+el.dataset.cal;if(!v){S.cal=null}else{let {y,m}=S.cal;m+=v;if(m<0){m=11;y--}if(m>11){m=0;y++}S.cal={y,m}}render();return}
   if(el=t.closest('[data-day]')){formEv(null,el.dataset.day);return}
@@ -1629,6 +1672,7 @@ $('#main').addEventListener('click',async e=>{
   if(el=t.closest('[data-a]')){const a=el.dataset.a,id=el.dataset.id;
     if(a==='nuevoEv'){formEv();return}
     if(a==='nuevaTa'){formTarea();return}
+    if(a==='nuevaReu'){formReu();return}
     if(a==='notion'){el.disabled=true;el.textContent='Leyendo…';await refreshNotion(true);return}
     if(a==='nuevoCli')formCli();else if(a==='editCli')formCli(id);else if(a==='back')go('clientes');
     else if(a==='nuevoPre')formPre(null,id);else if(a==='nuevoPro')formPro(null,id);else if(a==='nuevoAv')formAv(null,id);else if(a==='editAv')formAv(id);
