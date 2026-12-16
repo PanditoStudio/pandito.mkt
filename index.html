@@ -76,6 +76,7 @@ a.btn{text-decoration:none;color:var(--ink);display:inline-flex;align-items:cent
 .pay{border:1.5px solid var(--line);background:none;border-radius:999px;padding:4px 12px;font-size:12.5px;cursor:pointer;color:var(--mut);min-width:96px;min-height:32px}
 .pay.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
 .pay.late{border-color:var(--warn);color:var(--warn)}
+.lnk{background:none;border:0;padding:0;color:var(--brand);font-size:12px;cursor:pointer;text-decoration:underline}
 .payd{font-size:11.5px;color:var(--mut);margin-top:4px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ab{width:130px;padding:6px 10px!important;min-height:34px}
 .modal .card.wide{width:min(1180px,100%)}
@@ -445,7 +446,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-16-3';
+const APP_V='2026-12-16-4';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -785,7 +786,9 @@ function render(){
   fillBlobs(document);
 }
 const after={};
-after.clientes=()=>{document.querySelectorAll('.ab').forEach(i=>i.addEventListener('change',async()=>{const c=S.clientes[i.dataset.ab];if(!c)return;try{await save('clientes',i.dataset.ab,{...c,abono:i.value===''?'':Number(i.value),abonoMoneda:c.abonoMoneda||abonoCur({id:i.dataset.ab,...c})});toast('Abono actualizado')}catch(e){}}));document.querySelectorAll('[data-abm]').forEach(i=>i.addEventListener('change',async()=>{const id=i.dataset.abm,c=S.clientes[id];if(!c)return;const a=abonoOf({id,...c});try{await save('clientes',id,{...c,abono:c.abono===undefined||c.abono===''?(a||''):c.abono,abonoMoneda:i.value});toast('Moneda del abono actualizada')}catch(e){}}));const q=$('#cq'),e=$('#ce');if(!q)return;const f=()=>{S.cq=q.value;S.ce=e.value;const t=q.value.trim().toLowerCase();document.querySelectorAll('tr[data-q]').forEach(r=>{r.hidden=!(r.dataset.q.includes(t)&&(!e.value||r.dataset.e===e.value))})};q.addEventListener('input',f);e.addEventListener('change',f);f()};
+after.clientes=()=>{document.querySelectorAll('.ab').forEach(i=>i.addEventListener('change',async()=>{const id=i.dataset.ab,c=S.clientes[id];if(!c)return;const antes=abonoOf({id,...c}),nuevo=i.value===''?'':Number(i.value),cur=c.abonoMoneda||abonoCur({id,...c});
+    const log=antes>0&&nuevo!==''&&nuevo!==antes?[...(c.aumentos||[]),{desde:ymNow(),fecha:today(),antes,despues:nuevo,moneda:cur,motivo:'',por:quien()}]:c.aumentos;
+    try{await save('clientes',id,{...c,abono:nuevo,abonoMoneda:cur,...(log?{aumentos:log}:{})});toast(log!==c.aumentos?'Abono actualizado y guardado en el historial de aumentos':'Abono actualizado')}catch(e){}}));document.querySelectorAll('[data-abm]').forEach(i=>i.addEventListener('change',async()=>{const id=i.dataset.abm,c=S.clientes[id];if(!c)return;const a=abonoOf({id,...c});try{await save('clientes',id,{...c,abono:c.abono===undefined||c.abono===''?(a||''):c.abono,abonoMoneda:i.value});toast('Moneda del abono actualizada')}catch(e){}}));const q=$('#cq'),e=$('#ce');if(!q)return;const f=()=>{S.cq=q.value;S.ce=e.value;const t=q.value.trim().toLowerCase();document.querySelectorAll('tr[data-q]').forEach(r=>{r.hidden=!(r.dataset.q.includes(t)&&(!e.value||r.dataset.e===e.value))})};q.addEventListener('input',f);e.addEventListener('change',f);f()};
 
 /* ================= cobros ================= */
 const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -801,7 +804,7 @@ function payBtn(c,ym){const on=isPaid(c,ym),tracked=ym>=PAY_START&&ym>=(c.inicio
 const MEDIOS=['Transferencia','Mercado Pago','Billetera virtual','Efectivo','Dólares billete','Otro'];
 function payInfo(c,ym){const p=c.pagos?.[ym];if(!p)return '';return [p.medio,p.a?'a '+p.a:'',p.fecha?fShort(p.fecha):''].filter(Boolean).join(' · ')}
 function formPago(id,ym){const c=S.clientes[id];if(!c)return;const p=c.pagos?.[ym];
-  const v={fecha:p?.fecha||today(),monto:p?.monto??abonoOf({id,...c}),moneda:p?.moneda||abonoCur({id,...c}),medio:p?.medio||'Transferencia',a:p?.a||quien(),nota:p?.nota||''};
+  const v={fecha:p?.fecha||today(),monto:p?.monto??abonoEn({id,...c},ym),moneda:p?.moneda||abonoCur({id,...c}),medio:p?.medio||'Transferencia',a:p?.a||quien(),nota:p?.nota||''};
   const soc=sociosNom();
   const fields=[['fecha','Fecha en que pagó','date'],['monto','Monto','number'],['moneda','Moneda','select',['USD','ARS']],['medio','Medio de pago','select',MEDIOS],['a','A quién se le pagó','select',['',...new Set([...soc,...(v.a&&!soc.includes(v.a)?[v.a]:[])])]],['nota','Comentario (cuenta, comprobante, tipo de cambio…)','textarea']];
   openForm(`Pago de ${c.nombre} · ${MES[+ym.slice(5)-1]} ${ym.slice(0,4)}`,fields,{...v,__del:p?async()=>{const pg={...(S.clientes[id].pagos||{})};delete pg[ym];await save('clientes',id,{...S.clientes[id],pagos:pg})}:null},async x=>{
@@ -809,6 +812,23 @@ function formPago(id,ym){const c=S.clientes[id];if(!c)return;const p=c.pagos?.[y
   [...$('#f_a').options].forEach(o=>{if(!o.value)o.textContent='Sin indicar'});
   if(p){const b=$('#mdel');if(b)b.textContent='Quitar el pago'}
   $('#mf .btn.pri').textContent=p?'Guardar':'Marcar como cobrado';}
+// ---- aumentos del abono ----
+function abonoEn(c,ym){const a=(c.aumentos||[]).filter(x=>x.desde).sort((x,y)=>x.desde.localeCompare(y.desde));const prox=a.find(x=>x.desde>ym);return prox?prox.antes:abonoOf(c)}
+function aumInfo(c){const a=(c.aumentos||[]).slice().sort((x,y)=>(y.desde||'').localeCompare(x.desde||''))[0];if(!a)return '';const pct=a.antes?Math.round((a.despues-a.antes)/a.antes*100):0;return `Desde ${ymLabel(a.desde)}: ${money(a.antes,a.moneda)} → ${money(a.despues,a.moneda)}${pct?` (${pct>0?'+':''}${pct}%)`:''}`}
+function formAumento(id,idx){const c=S.clientes[id];if(!c)return;const cur=abonoCur({id,...c}),prev=idx!=null?c.aumentos[idx]:null;
+  const v=prev?{...prev}:{desde:ymNow(),antes:abonoOf({id,...c}),despues:'',moneda:cur,motivo:'',avisado:''};
+  const fields=[['desde','Rige desde (mes)','month'],['antes','Abono anterior','number'],['despues','Abono nuevo *','number'],['moneda','Moneda','select',['USD','ARS']],['motivo','Motivo o comentario (inflación, más servicios, acuerdo con el cliente…)','textarea'],['avisado','¿Cuándo se le avisó al cliente?','date']];
+  openForm(`${prev?'Editar aumento':'Registrar aumento'} · ${c.nombre}`,fields,{...v,__del:prev?async()=>{const l=[...S.clientes[id].aumentos];l.splice(idx,1);await save('clientes',id,{...S.clientes[id],aumentos:l})}:null},async x=>{
+    const nuevo=Number(x.despues);if(!nuevo){toast('Poné el abono nuevo');throw 0}if(!/^\d{4}-\d{2}$/.test(x.desde)){toast('Elegí desde qué mes rige');throw 0}
+    const reg={...(prev||{}),...x,antes:Number(x.antes)||0,despues:nuevo,fecha:prev?.fecha||today(),por:prev?.por||quien()};
+    const l=[...(S.clientes[id].aumentos||[])];if(prev)l[idx]=reg;else l.push(reg);
+    const ultimo=l.slice().sort((a,b)=>(b.desde||'').localeCompare(a.desde||''))[0];
+    const aplica=ultimo===reg&&reg.desde<=ymNow();
+    await save('clientes',id,{...S.clientes[id],aumentos:l,...(aplica?{abono:nuevo,abonoMoneda:x.moneda}:{}),...(ultimo===reg&&reg.desde>ymNow()?{abonoProx:{desde:reg.desde,monto:nuevo,moneda:x.moneda}}:{})});
+    if(ultimo===reg&&reg.desde>ymNow())toast('Guardado. El abono nuevo se aplica solo en '+ymLabel(reg.desde))},'','aum:'+id+':'+(idx??'n'));
+  $('#f_desde').type='month';}
+// aumentos programados a futuro: se aplican cuando llega el mes
+async function aplicarAumentos(){for(const c of arr('clientes')){const p=c.abonoProx;if(p&&p.desde<=ymNow()){const{id,...d}=c;delete d.abonoProx;try{await save('clientes',id,{...d,abono:p.monto,abonoMoneda:p.moneda},{silent:true})}catch(e){}}}}
 function pedidoPago(id,ym){const c=S.clientes[id];if(!c)return;ym=ym||ymNow();
   const pre=arr('presupuestos').filter(p=>p.clienteId===id&&p.estado==='aprobado').sort((a,b)=>(b.fecha||'').localeCompare(a.fecha||''))[0];
   const per=MES[+ym.slice(5)-1].replace(/^./,x=>x.toUpperCase())+' '+ym.slice(0,4);
@@ -1175,7 +1195,7 @@ function vClientes(){
   const ordP=c=>isPaid(c,ym)?2:(ms.some(x=>x<ym&&!isPaid(c,x)&&x>=PAY_START&&x>=(c.inicio||'').slice(0,7))?0:1);
   const filas=cm.cl.sort((a,b)=>ordP(a)-ordP(b)||a.nombre.localeCompare(b.nombre));
   const cobros=`<div class="card" style="margin-bottom:16px"><div class="row between" style="align-items:flex-start"><div><h2 style="margin:0 0 4px">Cobros mensuales</h2><p class="m" style="color:var(--mut);font-size:13px;margin:0">Arriba las marcas que deben, después las pendientes y al final las cobradas. Tocá un mes para registrar el pago con fecha, medio y a quién se pagó.</p></div><div class="cobk"><span>Abono total<b>${money(cm.tot)}</b></span><span class="ok">Cobrado ${MESC[+ym.slice(5)-1]}<b>${money(cm.cob)}</b></span><span class="wa">Falta cobrar<b>${money(cm.falta)}</b></span></div></div>
-   ${filas.length?`<div class="tbl" style="margin-top:10px"><table class="pays"><thead><tr><th>Marca</th><th>Abono mensual</th><th class="now">${ymLabel(ym)}</th>${ms.filter(x=>x!==ym).reverse().map(x=>`<th>${ymLabel(x)}</th>`).join('')}</tr></thead><tbody>${filas.map(c=>`<tr><td><a href="#" data-cli="${esc(c.id)}"><b>${esc(c.nombre)}</b></a><br><button class="btn sm ghost" style="margin-top:6px" data-pedido="${esc(c.id)}" data-m="${ym}" title="Generar el aviso de cobro de ${esc(MES[+ym.slice(5)-1])}">Pedido de pago</button></td><td><input class="ab" data-ab="${esc(c.id)}" type="number" min="0" step="1000" inputmode="numeric" value="${abonoOf(c)||''}" placeholder="0" aria-label="Abono mensual de ${esc(c.nombre)}">${curSel('',abonoCur(c),'abm" data-abm="'+esc(c.id))}</td><td class="now">${payBtn(c,ym)}${isPaid(c,ym)?`<div class="payd">${esc(payInfo(c,ym))}</div>${c.pagos[ym].nota?`<div class="payd" title="${esc(c.pagos[ym].nota)}">💬 ${esc(c.pagos[ym].nota)}</div>`:''}`:''}</td>${ms.filter(x=>x!==ym).reverse().map(x=>`<td>${payBtn(c,x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="empty">Cuando una marca esté activa, aparece acá para registrar sus pagos.</p>'}</div>`;
+   ${filas.length?`<div class="tbl" style="margin-top:10px"><table class="pays"><thead><tr><th>Marca</th><th>Abono mensual</th><th class="now">${ymLabel(ym)}</th>${ms.filter(x=>x!==ym).reverse().map(x=>`<th>${ymLabel(x)}</th>`).join('')}</tr></thead><tbody>${filas.map(c=>`<tr><td><a href="#" data-cli="${esc(c.id)}"><b>${esc(c.nombre)}</b></a><br><button class="btn sm ghost" style="margin-top:6px" data-pedido="${esc(c.id)}" data-m="${ym}" title="Generar el aviso de cobro de ${esc(MES[+ym.slice(5)-1])}">Pedido de pago</button></td><td><input class="ab" data-ab="${esc(c.id)}" type="number" min="0" step="1000" inputmode="numeric" value="${abonoOf(c)||''}" placeholder="0" aria-label="Abono mensual de ${esc(c.nombre)}">${curSel('',abonoCur(c),'abm" data-abm="'+esc(c.id))}<div class="payd" style="display:flex;gap:6px;align-items:center"><button class="lnk" data-aum="${esc(c.id)}">+ Aumento</button>${c.abonoProx?`<span title="Aumento programado">↗ ${esc(money(c.abonoProx.monto,c.abonoProx.moneda))} desde ${esc(ymLabel(c.abonoProx.desde))}</span>`:c.aumentos?.length?`<span title="${esc(aumInfo(c))}">${esc(aumInfo(c))}</span>`:''}</div></td><td class="now">${payBtn(c,ym)}${isPaid(c,ym)?`<div class="payd">${esc(payInfo(c,ym))}</div>${c.pagos[ym].nota?`<div class="payd" title="${esc(c.pagos[ym].nota)}">💬 ${esc(c.pagos[ym].nota)}</div>`:''}`:''}</td>${ms.filter(x=>x!==ym).reverse().map(x=>`<td>${payBtn(c,x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="empty">Cuando una marca esté activa, aparece acá para registrar sus pagos.</p>'}</div>`;
   return `<div class="row between"><div><h1>Clientes</h1><p class="sub">Cada marca con sus datos, cobros, onboarding y presupuestos.</p></div><button class="btn pri" data-a="nuevoCli">Nuevo cliente</button></div>
   ${cobros}<div class="card">${cl.length?`<div class="srch"><input id="cq" type="search" placeholder="Buscar por marca, rubro o contacto" value="${esc(S.cq||'')}"><select id="ce"><option value="">Todos los estados</option>${ESTADOS_CLI.map(x=>`<option ${x===S.ce?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="tbl"><table><thead><tr><th>Marca</th><th>Rubro</th><th>Contacto</th><th>Abono</th><th>Onboarding</th><th>Estado</th></tr></thead><tbody>${cl.map(c=>{const n=ONB.filter(([k])=>c.onboarding?.[k]).length;return `<tr class="click" data-cli="${esc(c.id)}" data-q="${esc([c.nombre,c.rubro,c.contacto,c.razonSocial,c.instagram].join(' ').toLowerCase())}" data-e="${esc(c.estado)}"><td><b>${esc(c.nombre)}</b></td><td>${esc(c.rubro)}</td><td>${esc(c.contacto)}</td><td>${abonoOf(c)?money(abonoOf(c)):'—'}</td><td style="min-width:120px"><div class="bar"><i style="width:${n/ONB.length*100}%"></i></div></td><td><span class="pill st-${esc(c.estado)}">${esc(c.estado)}</span></td></tr>`}).join('')}</tbody></table></div>`:`<p class="empty">Todavía no hay clientes cargados. Empezá con “Nuevo cliente”.</p>`}</div>`;
 }
@@ -1191,6 +1211,7 @@ function vCliente(id){
    <div class="card"><h2>Datos</h2>${info.length?`<div class="list">${info.map(([k,v])=>`<div class="li"><span class="m">${k}</span><span style="text-align:right;overflow-wrap:anywhere">${esc(v)}</span></div>`).join('')}</div>`:'<p class="empty">Faltan datos. Completalos para que los documentos salgan listos.</p>'}
    ${c.servicios?`<h3 style="margin-top:14px">Servicios</h3><p style="white-space:pre-line;margin:0">${esc(c.servicios)}</p>`:''}${c.recursos?`<h3 style="margin-top:14px">Recursos</h3><div class="list">${c.recursos.split('\n').filter(x=>x.trim()).map(l=>{const [n,u]=l.includes('|')?l.split('|').map(x=>x.trim()):[l.trim(),l.trim()];return `<div class="li"><span>${safeUrl(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a>`:esc(l)}</span></div>`}).join('')}</div>`:''}${c.notas?`<h3 style="margin-top:14px">Notas</h3><p style="white-space:pre-line;margin:0;color:var(--mut)">${esc(c.notas)}</p>`:''}</div>
    <div class="card"><div class="row between"><h2>Cobros</h2><span class="row"><span class="m" style="color:var(--mut)">${abonoOf(c)?money(abonoOf(c),abonoCur(c))+' por mes':'Sin abono cargado'}</span><button class="btn sm pri" data-pedido="${esc(id)}" data-m="${ymNow()}">Pedido de pago</button></span></div><div class="row" style="gap:8px;flex-wrap:wrap">${lastMonths(6).reverse().map(x=>`<span style="display:flex;flex-direction:column;gap:4px;align-items:center;font-size:12px;color:var(--mut)">${ymLabel(x)}${payBtn(c,x)}</span>`).join('')}</div>
+   <div class="row between" style="margin-top:14px"><h3 style="margin:0">Aumentos del abono</h3><button class="btn sm ghost" data-aum="${esc(id)}">Registrar aumento</button></div>${(c.aumentos||[]).length?`<div class="list">${c.aumentos.map((a,i)=>[a,i]).sort((x,y)=>(y[0].desde||'').localeCompare(x[0].desde||'')).map(([a,i])=>{const pct=a.antes?Math.round((a.despues-a.antes)/a.antes*100):0;return `<div class="li" style="cursor:pointer" data-aum="${esc(id)}" data-i="${i}"><div><div class="t">Desde ${ymLabel(a.desde)}: ${money(a.antes,a.moneda)} → ${money(a.despues,a.moneda)}${pct?` <span style="color:var(--ok)">(${pct>0?'+':''}${pct}%)</span>`:''}</div><div class="m">${esc([a.motivo,a.avisado?'avisado al cliente el '+fShort(a.avisado):'',a.por?'cargó '+a.por:''].filter(Boolean).join(' · '))}</div></div>${a.desde>ymNow()?'<span class="pill">programado</span>':''}</div>`}).join('')}</div>`:'<p class="m" style="color:var(--mut);margin:6px 0 0">Todavía no hay aumentos registrados.</p>'}
    ${Object.keys(c.pagos||{}).length?`<h3 style="margin-top:14px">Historial de pagos</h3><div class="list">${Object.entries(c.pagos).sort((a,b)=>b[0].localeCompare(a[0])).map(([m,p])=>`<div class="li" style="cursor:pointer" data-pay="${esc(id)}" data-m="${m}"><div><div class="t">${ymLabel(m)} · ${p.monto?money(p.monto,p.moneda||abonoCur(c)):'—'}</div><div class="m">${esc(payInfo(c,m))}${p.nota?' · '+esc(p.nota):''}</div></div><span class="pill" style="color:var(--ok)">cobrado</span></div>`).join('')}</div>`:''}</div>
    ${c.notion?`<div class="card"><h2>Contenido gráfico del mes (Notion)</h2>${notionRows(id)}</div>`:''}
    <div class="card"><div class="row between"><h2>Presupuestos</h2><button class="btn sm ghost" data-a="nuevoPre" data-id="${esc(id)}">Nuevo</button></div>${pe.length?`<div class="list">${pe.map(p=>{const t=tot(p);return `<div class="li" style="cursor:pointer" data-pre="${esc(p.id)}"><div><div class="t">${esc(p.numero)} · ${esc(p.titulo)}</div><div class="m">${t.u?money(t.u,curP(p))+' único':''}${t.u&&t.m?' + ':''}${t.m?money(t.m,curP(p))+'/mes':''}</div></div><span class="pill st-${esc(p.estado)}">${esc(p.estado)}</span></div>`}).join('')}</div>`:'<p class="empty">Sin presupuestos.</p>'}</div>
@@ -1708,6 +1729,7 @@ $('#main').addEventListener('click',async e=>{
   if(el=t.closest('[data-ccal]')){formCal(el.dataset.ccal,el.dataset.ym||S.ccYm||ymNow());return}
   if(el=t.closest('[data-et]')){S.editTpl=el.dataset.et;Object.keys(S.plantillas).forEach(k=>{if(S.plantillas[k]._local)delete S.plantillas[k]});render();return}
   if(el=t.closest('[data-pay]')){e.preventDefault();e.stopPropagation();formPago(el.dataset.pay,el.dataset.m);return}
+  if(el=t.closest('[data-aum]')){e.preventDefault();e.stopPropagation();formAumento(el.dataset.aum,el.dataset.i!=null?+el.dataset.i:null);return}
   if(el=t.closest('[data-pedido]')){e.preventDefault();e.stopPropagation();pedidoPago(el.dataset.pedido,el.dataset.m);return}
   if(el=t.closest('[data-tdone]'))return;
   if(el=t.closest('[data-tarea]')){formTarea(el.dataset.tarea);return}
@@ -1760,7 +1782,7 @@ function bindLogin(){
 async function afterLogin(session){
   if(!session||S.authed)return;S.authed=true;S.session=session;S.me=session.user.id;S.db=true;
   whoBar();
-  await loadAll();subscribe();render();refreshNotion();taPendientesNotion();whoBar();if(!quien())pedirQuien();
+  await loadAll();subscribe();await aplicarAumentos();render();refreshNotion();taPendientesNotion();whoBar();if(!quien())pedirQuien();
 }
 async function loadAll(){
   COLS.forEach(c=>S[c]={});
