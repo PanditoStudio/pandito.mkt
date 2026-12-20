@@ -447,7 +447,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-20-4';
+const APP_V='2026-12-20-5';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -1198,19 +1198,21 @@ function formCal(cliId,ym){
   $('#cc_m').addEventListener('change',async e=>{const nv=e.target.value;if(!nv)return;if(S.formChanged)try{await persist(true)}catch(err){return}formCal(cliId,nv)});
   const call=ccCall;
   const comb=r=>[r.placas,r.inspo&&('Inspo / referencias:\n'+r.inspo)].filter(x=>x&&x.trim()).join('\n\n');
-  const inspoPend=()=>rows.filter(r=>r.np&&(r.inspo||'').trim()&&r.inspo!==r.inspoEnv);
+  const chP=r=>(r.placas||'').trim()&&r.placas!==r.placasEnv,chI=r=>(r.inspo||'').trim()&&r.inspo!==r.inspoEnv;
+  const inspoPend=()=>rows.filter(r=>r.np&&(chP(r)||chI(r)));
+  const txtPend=r=>[chP(r)&&('Textos de las placas'+(r.placasEnv?' (actualizados)':'')+':\n'+r.placas),chI(r)&&('Inspo / referencias:\n'+r.inspo)].filter(Boolean).join('\n\n');
   $('#cc_up')?.addEventListener('click',async e=>{const b=e.target;const n=pend(),ins=inspoPend();
     if(!n&&!ins.length){toast(rows.length?'Todas las piezas ya están en Notion. Los cambios de ahora en más, hacelos en Notion.':'Cargá al menos una pieza');return}
-    confirmBox([n?`Se van a crear ${n} ${n===1?'tarjeta':'tarjetas'} en el planificador de ${cli.nombre} (${MES[+ym.slice(5)-1]}).`:'',ins.length?`${ins.length===1?'A 1 tarjeta que ya está':`A ${ins.length} tarjetas que ya están`} en Notion se le suma la inspo como comentario.`:'','Las piezas que ya están en Notion no se tocan.'].filter(Boolean).join(' '),async()=>{
+    confirmBox([n?`Se van a crear ${n} ${n===1?'tarjeta':'tarjetas'} en el planificador de ${cli.nombre} (${MES[+ym.slice(5)-1]}).`:'',ins.length?`${ins.length===1?'A 1 tarjeta que ya está':`A ${ins.length} tarjetas que ya están`} en Notion se les suman como comentario los textos de placas o la inspo nuevos.`:'','Las piezas que ya están en Notion no se tocan.'].filter(Boolean).join(' '),async()=>{
       b.disabled=true;b.textContent='Pasando a Notion…';
       try{let ok=0,bad=0,cbad=0,iok=0;
         const idx=rows.map((r,i)=>i).filter(i=>!rows[i].np&&(rows[i].nombre||rows[i].copy||rows[i].placas));
         if(idx.length){const data=await call({crear:{ds:cli.notion.trim(),ym,piezas:idx.map(i=>({...clean(rows[i]),placas:comb(rows[i])}))}});
           (data.res||[]).forEach((r,j)=>{const it=rows[idx[j]];if(r.np){it.np=r.np;ok++;if(r.comentario==='ok'){it.placasEnv=it.placas;it.inspoEnv=it.inspo}if(r.comentario==='error')cbad++;it.estado=it.estado||'Pendiente'}else bad++})}
-        if(ins.length){const data=await call({comentar:{items:ins.map(r=>({np:r.np,texto:'Inspo / referencias:\n'+r.inspo}))}});
-          (data.res||[]).forEach((r,j)=>{if(r.ok){ins[j].inspoEnv=ins[j].inspo;iok++}else cbad++})}
+        if(ins.length){const data=await call({comentar:{items:ins.map(r=>({np:r.np,texto:txtPend(r)}))}});
+          (data.res||[]).forEach((r,j)=>{if(r.ok){ins[j].inspoEnv=ins[j].inspo;ins[j].placasEnv=ins[j].placas;iok++}else cbad++})}
         draw();await persist(true);
-        toast([ok?`${ok} tarjetas creadas en Notion`:'',iok?`inspo agregada en ${iok}`:'',bad?`${bad} no se pudieron crear`:'',cbad?'Notion no dejó agregar algunos comentarios':''].filter(Boolean).join(' · '))}
+        toast([ok?`${ok} tarjetas creadas en Notion`:'',iok?`comentarios agregados en ${iok} tarjetas`:'',bad?`${bad} no se pudieron crear`:'',cbad?'Notion no dejó agregar algunos comentarios':''].filter(Boolean).join(' · '))}
       catch(err){const d=err?.detail||err;toast(d?.status===404||d?.code==='object_not_found'?'La integración de Notion no tiene acceso a ese planificador':d?.status===403||d?.code==='restricted_resource'?'La integración de Notion no tiene permiso para crear tarjetas':'No se pudo pasar a Notion')}
       b.disabled=false;b.textContent='Pasar a Notion'},'Sí, pasar a Notion')});
   $('#cc_nt')?.addEventListener('click',async e=>{const b=e.target;b.disabled=true;b.textContent='Trayendo diseños…';
