@@ -447,7 +447,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-16-6';
+const APP_V='2026-12-20-1';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -960,10 +960,10 @@ after.reuniones=()=>{$('#reu_cli')?.addEventListener('change',e=>{S.reuCli=e.tar
 // mail de cada socio (Ajustes → Socios: Nombre | Rol | mail)
 const socioMail=n=>{const k=String(n||'').trim().toLowerCase();const s=(est().socios||[]).find(x=>(x.nombre||'').trim().split(/\s+/)[0].toLowerCase()===k);return s?.email||''};
 const menciones=t=>{const soc=sociosNom();return soc.filter(s=>new RegExp('@'+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')))};
-async function avisarAsignaciones(items){if(!items.length||!S.sb)return;
+async function avisarAsignaciones(items,base='Las tareas quedaron cargadas'){if(!items.length||!S.sb)return;
   try{const {data,error}=await S.sb.functions.invoke('avisos',{body:{asignaciones:items,quien:quien()||'Alguien del equipo',url:location.origin+location.pathname}});
     if(error||data?.error)throw data||error;toast('Aviso por mail enviado a '+[...new Set(items.map(x=>x.para))].join(', '))}
-  catch(e){toast(e?.error==='sin_configurar'?'Las tareas quedaron cargadas. El mail todavía no sale: falta conectar el Apps Script de avisos.':'Las tareas quedaron cargadas, pero no se pudo mandar el mail')}}
+  catch(e){toast(e?.error==='sin_configurar'?base+'. El mail todavía no sale: falta conectar el Apps Script de avisos.':base+', pero no se pudo mandar el mail')}}
 function formReu(id,evId){
   const ev=evId?S.eventos[evId]:null;
   const r=id?S.reuniones[id]:{titulo:ev?.titulo||'',fecha:ev?.fecha||today(),hora:ev?.hora||'',clienteId:ev?.clienteId||'',modalidad:/meet\.google/.test(ev?.lugar||'')?'meet':'presencial',lugar:/meet\.google/.test(ev?.lugar||'')?'':(ev?.lugar||''),meet:/meet\.google/.test(ev?.lugar||'')?ev.lugar:'',asistentes:sociosNom().join(', '),evId:evId||''};
@@ -1014,7 +1014,7 @@ const PRIOS=[['alta','Alta'],['media','Media'],['baja','Baja']];
 const taSort=(a,b)=>((a.fecha||'9999')+(a.prio==='alta'?0:a.prio==='baja'?2:1)).localeCompare((b.fecha||'9999')+(b.prio==='alta'?0:b.prio==='baja'?2:1));
 function taRow(t){const venc=t.fecha&&!t.hecha&&t.fecha<today(),hoy=t.fecha===today();
   const m=[cliName(t.clienteId)||'Estudio',t.resp?'para '+t.resp:'',t.fecha?(venc?'venció el ':hoy?'':'para el ')+(hoy?'hoy':fShort(t.fecha)):'',t.hecha?'hecha'+(t.hechaPor?' por '+t.hechaPor:''):''].filter(Boolean).map(esc).join(' · ');
-  return `<div class="li ta${t.hecha?' ta-ok':''}"><label class="ta-chk" title="${t.hecha?'Marcar como pendiente':'Marcar como hecha'}"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.hecha?'checked':''}></label><div style="flex:1;min-width:0;cursor:pointer" data-tarea="${esc(t.id)}"><div class="t">${esc(t.titulo||'Sin título')}${t.prio==='alta'&&!t.hecha?' <span class="pill" style="color:var(--hot,#FF5A3C)">urgente</span>':''}</div><div class="m"${venc?' style="color:var(--warn)"':''}>${m}${t.np?` · <a href="https://www.notion.so/${esc(String(t.np).replace(/-/g,''))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">ver en Notion</a>`:''}</div>${t.notas&&!t.hecha?`<div class="m ta-n">${esc(t.notas)}</div>`:''}${(t.archivos||[]).length?`<div class="ta-fs">${t.archivos.map(f=>`<a data-blob="${esc(f.id)}" href="#" target="_blank" rel="noopener" onclick="event.stopPropagation()">${/pdf/i.test(f.type||f.name)?'PDF':'IMG'} · ${esc(f.name)}</a>`).join('')}</div>`:''}</div></div>`}
+  return `<div class="li ta${t.hecha?' ta-ok':''}"><label class="ta-chk" title="${t.hecha?'Marcar como pendiente':'Marcar como hecha'}"><input type="checkbox" data-tdone="${esc(t.id)}" ${t.hecha?'checked':''}></label><div style="flex:1;min-width:0;cursor:pointer" data-tarea="${esc(t.id)}"><div class="t">${esc(t.titulo||'Sin título')}${t.prio==='alta'&&!t.hecha?' <span class="pill" style="color:var(--hot,#FF5A3C)">urgente</span>':''}</div><div class="m"${venc?' style="color:var(--warn)"':''}>${m}${t.np?` · <a href="https://www.notion.so/${esc(String(t.np).replace(/-/g,''))}" target="_blank" rel="noopener" onclick="event.stopPropagation()">ver en Notion</a>`:''}</div>${t.notas&&!t.hecha?`<div class="m ta-n">${esc(t.notas)}</div>`:''}${t.hecha&&t.hechaComentario?`<div class="m ta-n">${esc(t.hechaComentario)}</div>`:''}${(t.archivos||[]).length?`<div class="ta-fs">${t.archivos.map(f=>`<a data-blob="${esc(f.id)}" href="#" target="_blank" rel="noopener" onclick="event.stopPropagation()">${/pdf/i.test(f.type||f.name)?'PDF':'IMG'} · ${esc(f.name)}</a>`).join('')}</div>`:''}</div></div>`}
 function taCard(){
   const f=S.taCli||'',all=arr('tareas').filter(t=>!f||(f==='_'?!t.clienteId:t.clienteId===f));
   const pend=all.filter(t=>!t.hecha).sort(taSort),hechas=all.filter(t=>t.hecha).sort((a,b)=>(b.hechaEl||'').localeCompare(a.hechaEl||''));
@@ -1030,11 +1030,13 @@ function formTarea(id){
   const fields=[['titulo','Tarea *'],['clienteId','Marca','select',['',...arr('clientes').sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>c.id)]],['resp','Responsable','select',['',...new Set([...soc,...(t.resp&&!soc.includes(t.resp)?[t.resp]:[])])]],['fecha','Para cuándo','date'],['prio','Prioridad','select',PRIOS.map(p=>p[0])],['notas','Detalle / links','textarea']];
   const files=[...(t.archivos||[])];
   const fl=()=>files.map((f,i)=>`<span class="pill" style="margin:4px 6px 0 0">${esc(f.name)} <button type="button" class="x" style="font-size:14px;min-height:0" data-rf="${i}" aria-label="Quitar archivo">×</button></span>`).join('');
-  const extra=`<div style="margin-top:14px"><label class="f">Material gráfico (PDF, JPG o PNG, hasta 20 MB)<input id="ta_file" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" ${S.assets?'':'disabled'}></label><div id="ta_fl">${fl()}</div>${S.clientes[t.clienteId]?.notion||!id?'<p class="m" style="color:var(--mut);font-size:12.5px;margin:6px 0 0">Si la tarea es de una marca con tablero de Notion, los archivos también se suben a "Contenido gráfico" de su tarjeta.</p>':''}</div>`;
+  const extra=`<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:10px"><span class="m" style="color:var(--mut);font-size:12.5px">Mencionar en el detalle:</span>${soc.map(s=>`<button type="button" class="btn sm ghost" data-tmen="${esc(s)}">@${esc(s)}</button>`).join('')}<span class="m" style="color:var(--mut);font-size:12.5px;flex-basis:100%">A quien menciones con @ le llega un mail cuando la tarea se marca como lista.</span></div><div style="margin-top:14px"><label class="f">Material gráfico (PDF, JPG o PNG, hasta 20 MB)<input id="ta_file" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" ${S.assets?'':'disabled'}></label><div id="ta_fl">${fl()}</div>${S.clientes[t.clienteId]?.notion||!id?'<p class="m" style="color:var(--mut);font-size:12.5px;margin:6px 0 0">Si la tarea es de una marca con tablero de Notion, los archivos también se suben a "Contenido gráfico" de su tarjeta.</p>':''}</div>`;
   openForm(id?'Editar tarea':'Nueva tarea',fields,{...t,__del:id?async()=>{const np=S.tareas[id]?.np;await del('tareas',id);if(np)taNotion({borrar:true,np}).catch(()=>{})}:null},async v=>{
     if(!v.titulo.trim()){toast('Escribí la tarea');throw 0}
     const nid=id||uid();
     await save('tareas',nid,{...t,...v,titulo:v.titulo.trim(),archivos:files,...(id?{}:{creada:today(),creadaPor:quien()})});taSync(nid)},extra,'ta:'+(id||'nueva'));
+  $('#mf').addEventListener('click',e=>{const m=e.target.closest('[data-tmen]');if(!m)return;const el=$('#f_notas'),t='@'+m.dataset.tmen+' ',p=el.selectionStart??el.value.length;
+    el.value=el.value.slice(0,p)+(p&&!/\s$/.test(el.value.slice(0,p))?' ':'')+t+el.value.slice(el.selectionEnd??p);el.focus();S.formChanged=true;saveDraft()});
   $('#ta_fl').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(b){files.splice(+b.dataset.rf,1);$('#ta_fl').innerHTML=fl();S.formChanged=true}});
   $('#ta_file')?.addEventListener('change',async e=>{const list=[...e.target.files];if(!list.length||!S.assets)return;const sv=$('#mf .btn.pri');sv.disabled=true;
     for(const f of list){if(!/\.(pdf|jpe?g|png)$/i.test(f.name)){toast(f.name+': solo PDF, JPG o PNG');continue}if(f.size>20e6){toast(f.name+' pesa más de 20 MB');continue}
@@ -1044,8 +1046,22 @@ function formTarea(id){
   [...$('#f_resp').options].forEach(o=>{if(!o.value)o.textContent='Sin asignar'});
   [...$('#f_prio').options].forEach(o=>o.textContent=(PRIOS.find(p=>p[0]===o.value)||[,o.value])[1]);
 }
-async function taToggle(id,ok){const t=S.tareas[id];if(!t)return;
-  await save('tareas',id,{...t,hecha:ok,hechaEl:ok?today():'',hechaPor:ok?quien():''});if(ok)toast('¡Hecha!');taSync(id)}
+// personas mencionadas en una tarea: @Nombre en el título o el detalle, y "Menciona a: X" de las tareas que vienen de reuniones
+const taMenciones=t=>{const out=new Set(menciones((t.titulo||'')+' '+(t.notas||'')));const m=String(t.notas||'').match(/Menciona a:\s*([^\n]+)/i);
+  if(m)m[1].split(/,|\sy\s/).map(x=>x.trim().toLowerCase()).forEach(x=>{const n=sociosNom().find(s=>s.toLowerCase()===x);if(n)out.add(n)});return [...out]};
+async function taToggle(id,ok,o={}){const t=S.tareas[id];if(!t)return;
+  await save('tareas',id,{...t,hecha:ok,hechaEl:ok?today():'',hechaPor:ok?quien():'',hechaComentario:ok?(o.comentario||''):''},{silent:true});toast(ok?'¡Lista!':'Volvió a pendientes');taSync(id,true);
+  const avisar=ok?(o.avisar||[]):[];
+  if(avisar.length)avisarAsignaciones(avisar.map(n=>({para:n,mail:socioMail(n),tipo:'hecha',titulo:t.titulo||'',marca:t.clienteId?cliName(t.clienteId):'',resp:t.resp||'',comentario:o.comentario||''})),'La tarea quedó lista')}
+function formHecha(id){const t=S.tareas[id];if(!t)return;const yo=quien(),pre=new Set(taMenciones(t)),soc=sociosNom().filter(n=>n!==yo);
+  const conNotion=!!String(S.clientes[t.clienteId]?.notion||'').trim();
+  modal(`<h2>Marcar como lista</h2><p class="m" style="margin:0 0 10px">“${esc(t.titulo||'Sin título')}”${t.clienteId?' · '+esc(cliName(t.clienteId)):''}</p><form id="mf"><div class="fg"><label class="f full">Comentario (opcional: dónde quedó, qué falta, links)<textarea id="th_c" rows="3" lang="es" spellcheck="true"></textarea></label></div>
+   <div style="margin-top:12px"><b style="font-size:14px">Avisar por mail a</b><div class="row" style="gap:14px;flex-wrap:wrap;margin-top:6px">${soc.map(n=>`<label class="row" style="gap:6px;cursor:pointer"><input type="checkbox" name="th_p" value="${esc(n)}" ${pre.has(n)?'checked':''}> ${esc(n)}${pre.has(n)?' <span class="pill" style="font-size:11px">mencionado</span>':''}</label>`).join('')}</div>
+   <p class="m" style="color:var(--mut);font-size:12.5px;margin:6px 0 0">${pre.size?'Ya marcamos a quienes mencionaste en la tarea.':'Nadie está mencionado en la tarea: tildá a quién querés avisar.'}${conNotion?' En Notion la tarjeta pasa a “Diseñado” y queda el comentario.':''}</p></div>
+   <div class="row between mfoot"><span></span><span class="row"><button type="button" class="btn ghost" data-close>Cancelar</button><button class="btn pri">Marcar como lista</button></span></div></form>`);
+  $('#mf').addEventListener('submit',async e=>{e.preventDefault();const b=$('#mf .btn.pri');if(b.disabled)return;b.disabled=true;
+    const avisar=[...document.querySelectorAll('[name=th_p]:checked')].map(x=>x.value),comentario=$('#th_c').value.trim();
+    try{await taToggle(id,true,{avisar,comentario});closeModal()}catch(err){b.disabled=false}})}
 // Cada tarea de una marca con tablero de Notion va a la columna TRABAJOS EXTRAS (propiedad Mes) de ese tablero
 const taNotion=async tarea=>{const {data,error}=await S.sb.functions.invoke('notion-contenido',{body:{tarea}});if(error||!data||data.error)throw error||data;return data};
 const TA_RUN=new Set();
@@ -1055,7 +1071,7 @@ async function taSync(id,quiet){const t=S.tareas[id];if(!t||TA_RUN.has(id)||!S.s
     if(!ds){if(t.np)await save('tareas',id,{...S.tareas[id],np:'',npDs:'',detEnv:''},{silent:true});return}
     const arch=(t.archivos||[]).map(f=>({path:f.id,name:f.name,type:f.type||''}));
     if(!quiet&&arch.length&&(!np||arch.map(f=>f.path).join('|')!==(t.archEnv||'')))toast('Subiendo el material a Notion…');
-    const r=await taNotion({ds,np,titulo:t.titulo,fecha:t.fecha||'',resp:t.resp||'',prio:t.prio||'',notas:t.notas||'',hecha:!!t.hecha,detEnv:np?t.detEnv||'':'',archivos:arch,archEnv:np?t.archEnv||'':''});
+    const r=await taNotion({ds,np,titulo:t.titulo,fecha:t.fecha||'',resp:t.resp||'',prio:t.prio||'',notas:t.notas||'',hecha:!!t.hecha,hechaPor:t.hecha?t.hechaPor||'':'',hechaEl:t.hecha?t.hechaEl||'':'',comentario:t.hecha?t.hechaComentario||'':'',detEnv:np?t.detEnv||'':'',archivos:arch,archEnv:np?t.archEnv||'':''});
     const ae=r.archEnv||'';
     if(r.np&&(r.np!==t.np||ds!==t.npDs||r.detEnv!==t.detEnv||ae!==(t.archEnv||'')))await save('tareas',id,{...S.tareas[id],np:r.np,npDs:ds,detEnv:r.detEnv||'',archEnv:ae},{silent:true});
     if((r.archErr||[]).length&&!quiet)toast('No se pudo subir a Notion: '+r.archErr.join(', ')+'. Puede ser el peso (en Notion gratis el límite es 5 MB).');
@@ -1077,7 +1093,8 @@ function ccCard(){
 after.inicio=()=>{$('#cc_ym')?.addEventListener('change',e=>{S.ccYm=e.target.value||ymNow();render()});
   $('#ta_cli')?.addEventListener('change',e=>{S.taCli=e.target.value;render()});
   $('.ta-h')?.addEventListener('toggle',e=>{S.taOpen=e.target.open});
-  document.querySelectorAll('[data-tdone]').forEach(x=>x.addEventListener('change',async e=>{e.target.disabled=true;try{await taToggle(e.target.dataset.tdone,e.target.checked)}catch(err){e.target.checked=!e.target.checked;e.target.disabled=false}}))};
+  document.querySelectorAll('[data-tdone]').forEach(x=>x.addEventListener('change',async e=>{const id=e.target.dataset.tdone;if(e.target.checked){e.target.checked=false;formHecha(id);return}
+    e.target.disabled=true;try{await taToggle(id,false)}catch(err){e.target.checked=true;e.target.disabled=false}}))};
 const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const icsEsc=x=>String(x||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');
 function icsFold(l){const out=[];let cur='';for(const ch of l){if(new TextEncoder().encode(cur+ch).length>73){out.push(cur);cur=' '+ch}else cur+=ch}out.push(cur);return out.join('\r\n')}
