@@ -447,7 +447,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-20-3';
+const APP_V='2026-12-20-4';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -748,7 +748,8 @@ function cambioDesc(col,id,d){d=d||{};const cn=x=>S.clientes[x]?.nombre||'';cons
    case 'config':return id==='estudio'?'Ajustes del estudio':id==='marca'?'Identidad visual de los documentos':'';
    default:return ''}}
 const AV={q:[],t:0};
-function aviso(accion,col,id,d){if(col==='config'&&id==='notion')return;const que=cambioDesc(col,id,d);if(!que)return;
+// los mails de "cambios en la web" están apagados: solo se avisan tareas asignadas y terminadas (pedido de Vicky, 20/12)
+function aviso(accion,col,id,d){return;if(col==='config'&&id==='notion')return;const que=cambioDesc(col,id,d);if(!que)return;
   const k=accion+'|'+col+'|'+id;if(!AV.q.some(x=>x.k===k))AV.q.push({k,accion,que});clearTimeout(AV.t);AV.t=setTimeout(avisoFlush,90e3)}
 function avisoFlush(){clearTimeout(AV.t);if(!AV.q.length||!S.session)return;const items=AV.q.splice(0);
   const body=JSON.stringify({quien:quien()||'Alguien del equipo',cambios:items.map(x=>({accion:x.accion,que:x.que})),url:location.origin+location.pathname});
@@ -960,7 +961,7 @@ after.reuniones=()=>{$('#reu_cli')?.addEventListener('change',e=>{S.reuCli=e.tar
 // mail de cada socio (Ajustes → Socios: Nombre | Rol | mail)
 const socioMail=n=>{const k=String(n||'').trim().toLowerCase();const s=(est().socios||[]).find(x=>(x.nombre||'').trim().split(/\s+/)[0].toLowerCase()===k);return s?.email||''};
 const menciones=t=>{const soc=sociosNom();return soc.filter(s=>new RegExp('@'+s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')))};
-async function avisarAsignaciones(items,base='Las tareas quedaron cargadas'){if(!items.length||!S.sb)return;
+async function avisarAsignaciones(items,base='Las tareas quedaron cargadas'){items=items.filter(x=>x.tipo==='asignada'||x.tipo==='hecha');if(!items.length||!S.sb)return;
   try{const {data,error}=await S.sb.functions.invoke('avisos',{body:{asignaciones:items,quien:quien()||'Alguien del equipo',url:location.origin+location.pathname}});
     if(error||data?.error)throw data||error;toast('Aviso por mail enviado a '+[...new Set(items.map(x=>x.para))].join(', '))}
   catch(e){toast(e?.error==='sin_configurar'?base+'. El mail todavía no sale: falta conectar el Apps Script de avisos.':base+', pero no se pudo mandar el mail'+(e?.detalle||e?.error?' ('+(e.detalle||e.error)+')':''))}}
