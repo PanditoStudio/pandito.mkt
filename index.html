@@ -447,7 +447,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-20-2';
+const APP_V='2026-12-20-3';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -963,7 +963,7 @@ const menciones=t=>{const soc=sociosNom();return soc.filter(s=>new RegExp('@'+s.
 async function avisarAsignaciones(items,base='Las tareas quedaron cargadas'){if(!items.length||!S.sb)return;
   try{const {data,error}=await S.sb.functions.invoke('avisos',{body:{asignaciones:items,quien:quien()||'Alguien del equipo',url:location.origin+location.pathname}});
     if(error||data?.error)throw data||error;toast('Aviso por mail enviado a '+[...new Set(items.map(x=>x.para))].join(', '))}
-  catch(e){toast(e?.error==='sin_configurar'?base+'. El mail todavía no sale: falta conectar el Apps Script de avisos.':base+', pero no se pudo mandar el mail')}}
+  catch(e){toast(e?.error==='sin_configurar'?base+'. El mail todavía no sale: falta conectar el Apps Script de avisos.':base+', pero no se pudo mandar el mail'+(e?.detalle||e?.error?' ('+(e.detalle||e.error)+')':''))}}
 function formReu(id,evId){
   const ev=evId?S.eventos[evId]:null;
   const r=id?S.reuniones[id]:{titulo:ev?.titulo||'',fecha:ev?.fecha||today(),hora:ev?.hora||'',clienteId:ev?.clienteId||'',modalidad:/meet\.google/.test(ev?.lugar||'')?'meet':'presencial',lugar:/meet\.google/.test(ev?.lugar||'')?'':(ev?.lugar||''),meet:/meet\.google/.test(ev?.lugar||'')?ev.lugar:'',asistentes:sociosNom().join(', '),evId:evId||''};
@@ -1035,6 +1035,12 @@ function formTarea(id){
     if(!v.titulo.trim()){toast('Escribí la tarea');throw 0}
     const nid=id||uid();
     const {tipoT,...vv}=v;
+    // aviso por mail: al responsable cuando la tarea es nueva o cambia de responsable, y a quien se mencione por primera vez
+    const tt=v.titulo.trim(),yo=quien(),item={titulo:tt,fecha:v.fecha||'',marca:v.clienteId?cliName(v.clienteId):''},mails=[];
+    if(v.resp&&(!id||t.resp!==v.resp))mails.push({...item,para:v.resp,tipo:'asignada'});
+    const antes=new Set(id?menciones((t.titulo||'')+' '+(t.notas||'')):[]);
+    menciones(tt+' '+(v.notas||'')).filter(n=>!antes.has(n)&&n!==yo&&n!==v.resp).forEach(n=>mails.push({...item,para:n,tipo:'mencion',resp:v.resp||yo}));
+    if(mails.length)avisarAsignaciones(mails.map(m=>({...m,mail:socioMail(m.para)})),'La tarea quedó cargada');
     await save('tareas',nid,{...t,...vv,grafica:tipoT==='grafica',titulo:v.titulo.trim(),archivos:files,...(id?{}:{creada:today(),creadaPor:quien()})});taSync(nid)},extra,'ta:'+(id||'nueva'));
   $('#mf').addEventListener('click',e=>{const m=e.target.closest('[data-tmen]');if(!m)return;const el=$('#f_notas'),t='@'+m.dataset.tmen+' ',p=el.selectionStart??el.value.length;
     el.value=el.value.slice(0,p)+(p&&!/\s$/.test(el.value.slice(0,p))?' ':'')+t+el.value.slice(el.selectionEnd??p);el.focus();S.formChanged=true;saveDraft()});
