@@ -159,7 +159,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .side{position:sticky;top:80px}
 .ded{max-height:calc(100vh - 110px);overflow:auto;padding-right:4px}.ded .dsec{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--sf)}.ded .dsec.on{border-color:var(--brand)}.ded textarea{min-height:120px;font-size:13px}.ded .dbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px}
 .pv.editing .sheet{cursor:pointer}.pv.editing .sheet:hover{outline:2px dashed var(--brand);outline-offset:-6px}
-.pv.inl .sheet{cursor:auto}.pv.inl .sheet:hover{outline:0}.pv.inl [contenteditable="true"]{outline:1.5px dashed transparent;outline-offset:6px;border-radius:4px;cursor:text;transition:outline-color .15s}.pv.inl [contenteditable="true"]:hover{outline-color:rgba(255,90,60,.45)}.pv.inl [contenteditable="true"]:focus{outline:2px solid var(--brand)}
+.pv.inl .sheet{cursor:auto}.pv.inl .sheet:hover{outline:0}.pv.inl [contenteditable="true"]{outline:1.5px dashed transparent;outline-offset:6px;border-radius:4px;cursor:text;transition:outline-color .15s}.pv.inl [contenteditable="true"]:hover{outline-color:rgba(255,90,60,.45)}.pv.inl [contenteditable="true"]:focus{outline:2px solid var(--brand)}.pv.inl .cover [data-cv]:empty:before{content:'Escribí acá';opacity:.4}.pv.inl .cover h1 span[data-cv]{display:inline-block;min-width:1em}
 .pv.inl .dv{background:rgba(255,90,60,.12);border-radius:4px;padding:0 2px;cursor:default}.pv.inl .dblk{position:relative;cursor:default}.pv.inl .dblk::after{content:'automático';position:absolute;top:-10px;right:0;font-size:10px;background:var(--pri);color:#fff;padding:1px 6px;border-radius:99px;letter-spacing:.04em}
 .edbar{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:6px;align-items:center;font-family:inherit}.edbar select,.edbar button{font:500 12px/1 inherit;font-family:inherit;padding:7px 10px;border-radius:99px;border:1px solid rgba(0,0,0,.15);background:#fff;color:#1a1a1a;cursor:pointer}.edbar button:hover{background:#ffd9d0}
 .edsec{position:relative;padding-top:34px}.edsec .edbar{top:0;right:0}
@@ -455,7 +455,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-21-1';
+const APP_V='2026-12-21-2';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -1412,6 +1412,7 @@ try{await save('avances',id||uid(),v);closeModal();toast('Avance guardado')}catc
 }
 
 /* ================= motor de plantillas ================= */
+function cvOwn(k,cli,pre){if(S.doc?.edit&&S.doc.draftK===k&&S.doc.cvDraft)return S.doc.cvDraft;return (TPL[k]?.nuevo?pre?.portadas?.[k]:cli?.portadas?.[k])||{}}
 /* textos propios de un documento: borrador en edición, guardados en el presupuesto (clientes nuevos) o en la ficha (clientes actuales), o la plantilla + páginas a medida */
 function docSecs(k,cli,pre){
   if(S.doc?.edit&&S.doc.draftK===k&&S.doc.draft)return S.doc.draft;
@@ -1471,10 +1472,14 @@ const pad2=n=>String(n).padStart(2,'0');
 function coverHtml(k,T,cli,opt,meta){
   const m=marca(),e=est(),v=COVER[k]||'dark',yr=(opt.fecha||today()).slice(0,4);
   const nm=cli?.nombre||'';
+  /* textos de la carátula: los propios del documento (opt.cv) pisan a los de la plantilla */
+  const cv=opt.cv||{},cvEd=ED&&!!opt.cv,dk=opt.kick||'Para '+(nm||'tu marca'),dt=T.nombre,de=opt.em||nm;
+  const kk=cv.kick??dk,tt=cv.titulo??dt,ee=cv.em??de;
+  const ce=(f,def)=>cvEd?` contenteditable="true" data-cv="${f}" data-def="${esc(def)}"`:'';
   return `<div class="sheet cover ${v}">
    <div class="cv-top"><span>${esc(e.nombre)} · estudio creativo</span><span>${esc(e.ciudad||'')} ${yr}</span></div>
    <div class="cv-mid r"><span class="cv-iso">${ISO(m.primario,250,true)}</span></div>
-   <div class="cv-mid"><div class="cv-main"><p class="cv-kick">${esc(opt.kick||'Para '+(nm||'tu marca'))}</p><h1>${esc(T.nombre)}${opt.em||nm?`<em>${esc(opt.em||nm)}</em>`:''}</h1></div></div>
+   <div class="cv-mid"><div class="cv-main"><p class="cv-kick"${ce('kick',dk)}>${esc(kk)}</p><h1><span${ce('titulo',dt)}>${esc(tt)}</span>${ee||cvEd?`<em${ce('em',de)}>${esc(ee)}</em>`:''}</h1></div></div>
    <div class="cv-rule"></div>
    <div class="cv-meta"><dl>${meta.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><span class="sig">${esc(e.instagram||e.email||'')}</span></div></div>`;
 }
@@ -1559,7 +1564,7 @@ function buildDoc_(k,cli,pre,opt,ed){
   const pre_=pre||{};
   const meta=[['Para',nm||'Tu marca'],['Fecha',fLong(opt.fecha||today())]];
   if(/^propuesta/.test(k)&&pre_.numero)meta.push(['Propuesta',pre_.numero]);
-  const cover=coverHtml(k,T,cli,{...opt,kick:/^propuesta/.test(k)&&pre_.titulo?pre_.titulo:undefined},meta);
+  const cover=coverHtml(k,T,cli,{...opt,kick:/^propuesta/.test(k)&&pre_.titulo?pre_.titulo:undefined,cv:cvOwn(k,cli,pre)},meta);
   const lay=(LAY[k]||{});
   const secs=T.secciones,N=secs.length;
   const pages=secs.map((s,i)=>{const last=i===N-1,L=last?'close':(s.lay||lay[s.id]||'std');
@@ -1685,8 +1690,8 @@ function vDocumentos(){
 }
 /* dónde se guardan los textos propios del documento abierto */
 function docOwner(){const d=S.doc,k=d.tpl;
-  if(isNuevo(k)){const p=S.presupuestos[d.npre];return p?{col:'presupuestos',id:d.npre,obj:p,label:'el presupuesto '+(p.numero||''),has:!!p.textos?.[k]?.length}:null}
-  const c=S.clientes[d.cli];return c?{col:'clientes',id:d.cli,obj:c,label:c.nombre,has:!!c.textos?.[k]?.length}:null}
+  if(isNuevo(k)){const p=S.presupuestos[d.npre];return p?{col:'presupuestos',id:d.npre,obj:p,label:'el presupuesto '+(p.numero||''),has:!!p.textos?.[k]?.length||!!p.portadas?.[k]}:null}
+  const c=S.clientes[d.cli];return c?{col:'clientes',id:d.cli,obj:c,label:c.nombre,has:!!c.textos?.[k]?.length||!!c.portadas?.[k]}:null}
 /* edición directa: del documento editado de vuelta a texto con formato */
 function inMd(n){let o='';n.childNodes.forEach(c=>{if(c.nodeType===3){o+=c.nodeValue.replace(/\u00a0/g,' ');return}if(c.nodeType!==1)return;const t=c.tagName;
   if(c.hasAttribute('data-skip'))return;
@@ -1716,17 +1721,18 @@ function edCollect(){const z=$('#pvz');if(!z||!S.doc.draft)return S.doc.draft;
   z.querySelectorAll('[data-sec]').forEach(sec=>{const i=+sec.dataset.sec,o=S.doc.draft[i];if(!o)return;
     const t=sec.querySelector('[data-f="titulo"]'),b=sec.querySelector('[data-f="cuerpo"]');
     if(t)o.titulo=one_(inMd(t));if(b)o.cuerpo=blkMd(b)});
+  if(S.doc.cvDraft)z.querySelectorAll('[data-cv]').forEach(el=>{const f=el.dataset.cv,v=one_(el.textContent);if(v===el.dataset.def)delete S.doc.cvDraft[f];else S.doc.cvDraft[f]=v});
   return S.doc.draft}
 const one_=x=>x.replace(/\n/g,' ').replace(/\s+/g,' ').trim();
 function dedRead(){return [...document.querySelectorAll('#ded .dsec')].map((r,i)=>{const o={...(S.doc.draft[i]||{})};r.querySelectorAll('[data-ds]').forEach(x=>o[x.dataset.ds]=x.value);if(!o.lay)delete o.lay;return o})}
 after.documentos=()=>{
   $('#ded_on')?.addEventListener('click',()=>{const k=S.doc.tpl,a=docArgs(k);if(!a)return;
     if(isNuevo(k)&&!S.presupuestos[S.doc.npre]){toast('Elegí un presupuesto: los cambios del documento se guardan ahí');return}
-    S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.draftK=k;const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;render()});
+    S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.cvDraft=JSON.parse(JSON.stringify(TPL[k]?.nuevo?a[1]?.portadas?.[k]||{}:a[0]?.portadas?.[k]||{}));S.doc.draftK=k;const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;render()});
   if(S.doc.edit&&$('#dedi')){const z=$('#pvz');
     const keep=fn=>{const y=window.scrollY;edCollect();fn(S.doc.draft);S._noCol=true;render();window.scrollTo(0,y)};
     z?.addEventListener('paste',e=>{if(!e.target.closest('[contenteditable="true"]'))return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
-    z?.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-f="titulo"]')){e.preventDefault()}});
+    z?.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-f="titulo"],[data-cv]')){e.preventDefault()}});
     z?.addEventListener('change',e=>{const sl=e.target.closest('[data-elay]');if(!sl)return;keep(d=>{const o=d[+sl.dataset.elay];if(sl.value)o.lay=sl.value;else delete o.lay})});
     z?.addEventListener('click',e=>{const b=e.target.closest('[data-eup],[data-erm],[data-eadd]');if(!b)return;e.preventDefault();
       keep(d=>{if(b.dataset.eup){const i=+b.dataset.eup;[d[i-1],d[i]]=[d[i],d[i-1]]}else if(b.dataset.erm){d.splice(+b.dataset.erm,1)}else{const i=+b.dataset.eadd;d.splice(i+1,0,{id:'p'+uid(),titulo:'Nueva página',cuerpo:'Escribí acá.',lay:'std'})}})});
@@ -1735,11 +1741,12 @@ after.documentos=()=>{
       if(!sel.rangeCount||!sel.anchorNode||!z.contains(sel.anchorNode)||!sel.anchorNode.parentElement?.closest('[data-f="cuerpo"]')){toast('Primero hacé clic en el texto del documento');return}
       if(f==='h4'||f==='p')document.execCommand('formatBlock',false,f);else if(f==='ul')document.execCommand('insertUnorderedList');else if(f==='b')document.execCommand('bold');
       else if(f==='mk'){const t=sel.toString();if(!t.trim()){toast('Seleccioná el texto a marcar');return}document.execCommand('insertHTML',false,`<span class="miss" data-mk>${esc(t)}</span>&nbsp;`)}});
-    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;render()});
+    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;S.doc.cvDraft=null;render()});
     $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;const k=S.doc.tpl,secs=JSON.parse(JSON.stringify(edCollect()));
-      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs}});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
-    $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})};delete t[S.doc.tpl];
-      try{await save(o.col,o.id,{...o.obj,textos:t});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
+      const pc={...(o.obj.portadas||{})};if(S.doc.cvDraft&&Object.keys(S.doc.cvDraft).length)pc[k]={...S.doc.cvDraft};else delete pc[k];
+      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs},portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
+    $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})},pc={...(o.obj.portadas||{})};delete t[S.doc.tpl];delete pc[S.doc.tpl];
+      try{await save(o.col,o.id,{...o.obj,textos:t,portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
   }
   if(S.doc.edit&&$('#ded')){const ded=$('#ded');
     ded.addEventListener('input',()=>{S.doc.draft=dedRead();refreshPv()});
@@ -1752,11 +1759,12 @@ after.documentos=()=>{
     $('#pv')?.addEventListener('click',e=>{const sh=e.target.closest('[data-sec]');if(!sh)return;const i=+sh.dataset.sec;S.doc.edFocus=i;
       document.querySelectorAll('#ded .dsec').forEach((r,j)=>r.classList.toggle('on',j===i));const r=document.querySelector(`#ded .dsec[data-di="${i}"]`);if(r){r.scrollIntoView({block:'nearest',behavior:'smooth'});r.querySelector('textarea')?.focus({preventScroll:true})}});
     if(S.doc.edFocus!=null)document.querySelector(`#ded .dsec[data-di="${S.doc.edFocus}"]`)?.scrollIntoView({block:'nearest'});
-    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;render()});
+    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;S.doc.cvDraft=null;render()});
     $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;const k=S.doc.tpl,secs=dedRead();
-      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs}});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
-    $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})};delete t[S.doc.tpl];
-      try{await save(o.col,o.id,{...o.obj,textos:t});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
+      const pc={...(o.obj.portadas||{})};if(S.doc.cvDraft&&Object.keys(S.doc.cvDraft).length)pc[k]={...S.doc.cvDraft};else delete pc[k];
+      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs},portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
+    $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})},pc={...(o.obj.portadas||{})};delete t[S.doc.tpl];delete pc[S.doc.tpl];
+      try{await save(o.col,o.id,{...o.obj,textos:t,portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
   }
   fitPv();if(S._ro)S._ro.disconnect();S._ro=new ResizeObserver(fitPv);$('#pv')&&S._ro.observe($('#pv'));
   const upd=()=>{if($('#d_cli'))S.doc.cli=$('#d_cli').value;if($('#d_pre'))S.doc.pre=$('#d_pre').value;if($('#d_modo')){S.doc.modo=$('#d_modo').value;S.doc.periodo=$('#d_per').value;S.doc.numero=$('#d_num').value}if($('#d_ym'))S.doc.ym=$('#d_ym').value||ymNow();render()};
