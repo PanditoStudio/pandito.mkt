@@ -455,7 +455,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-21-6';
+const APP_V='2026-12-21-7';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -1737,11 +1737,23 @@ function edCollect(){const z=$('#pvz');if(!z||!S.doc.draft)return S.doc.draft;
   if(S.doc.cvDraft)z.querySelectorAll('[data-cv]').forEach(el=>{const f=el.dataset.cv,v=one_(el.textContent);if(v===el.dataset.def)delete S.doc.cvDraft[f];else S.doc.cvDraft[f]=v});
   return S.doc.draft}
 const one_=x=>x.replace(/\n/g,' ').replace(/\s+/g,' ').trim();
+/* guardar sin pisar cambios de otros: se relee el registro y solo se reemplaza lo que se tocó en esta edición */
+const jcp=x=>x==null?x:JSON.parse(JSON.stringify(x));
+function docBase(){S.doc.base={secs:jcp(S.doc.draft),cv:jcp(S.doc.cvDraft),items:jcp(S.doc.itemsDraft)}}
+async function freshOf(o){try{const {data,error}=await S.sb.from('registros').select('data').eq('coleccion',o.col).eq('id',o.id).maybeSingle();if(!error&&data?.data){S[o.col][o.id]=data.data;return data.data}}catch(_e){}return S[o.col]?.[o.id]||o.obj}
+async function docSaveMerged(o,k){const J=JSON.stringify,B=S.doc.base||{},fr=await freshOf(o);
+  let secs=jcp(S.doc.draft)||[];const fs=fr.textos?.[k];
+  if(fs?.length&&B.secs){const bm=Object.fromEntries(B.secs.filter(x=>x.id).map(x=>[x.id,J(x)])),fm=Object.fromEntries(fs.filter(x=>x.id).map(x=>[x.id,x]));secs=secs.map(d=>d.id&&bm[d.id]===J(d)&&fm[d.id]?fm[d.id]:d)}
+  const pc={...(fr.portadas||{})};if(J(S.doc.cvDraft||{})!==J(B.cv||{})){if(S.doc.cvDraft&&Object.keys(S.doc.cvDraft).length)pc[k]={...S.doc.cvDraft};else delete pc[k]}
+  const itx=o.col==='presupuestos'&&S.doc.itemsDraft&&J(S.doc.itemsDraft)!==J(B.items)?{items:jcp(S.doc.itemsDraft.filter(i=>(i.concepto||'').trim()||(i.detalle||'').trim()))}:{};
+  const data={...fr,textos:{...(fr.textos||{}),[k]:secs},portadas:pc,...itx};await save(o.col,o.id,data);
+  S.doc.draft=jcp(secs);S.doc.cvDraft=jcp(pc[k]||{});if(o.col==='presupuestos'&&S.doc.itemsDraft)S.doc.itemsDraft=jcp(data.items||[]);docBase()}
 function dedRead(){return [...document.querySelectorAll('#ded .dsec')].map((r,i)=>{const o={...(S.doc.draft[i]||{})};r.querySelectorAll('[data-ds]').forEach(x=>o[x.dataset.ds]=x.value);if(!o.lay)delete o.lay;return o})}
 after.documentos=()=>{
-  $('#ded_on')?.addEventListener('click',()=>{const k=S.doc.tpl,a=docArgs(k);if(!a)return;
+  $('#ded_on')?.addEventListener('click',async()=>{const k=S.doc.tpl;
     if(isNuevo(k)&&!S.presupuestos[S.doc.npre]){toast('Elegí un presupuesto: los cambios del documento se guardan ahí');return}
-    S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.cvDraft=JSON.parse(JSON.stringify(TPL[k]?.nuevo?a[1]?.portadas?.[k]||{}:a[0]?.portadas?.[k]||{}));S.doc.itemsDraft=isNuevo(k)&&a[1]?.items?.length?JSON.parse(JSON.stringify(a[1].items)):null;S.doc.draftK=k;const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;render()});
+    const o0=docOwner();if(o0)await freshOf(o0);const a=docArgs(k);if(!a)return;
+    S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.cvDraft=JSON.parse(JSON.stringify(TPL[k]?.nuevo?a[1]?.portadas?.[k]||{}:a[0]?.portadas?.[k]||{}));S.doc.itemsDraft=isNuevo(k)&&a[1]?.items?.length?JSON.parse(JSON.stringify(a[1].items)):null;S.doc.draftK=k;docBase();const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;render()});
   if(S.doc.edit&&$('#dedi')){const z=$('#pvz');
     const keep=fn=>{const y=window.scrollY;edCollect();fn(S.doc.draft);S._noCol=true;render();window.scrollTo(0,y)};
     z?.addEventListener('paste',e=>{if(!e.target.closest('[contenteditable="true"]'))return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
@@ -1765,10 +1777,8 @@ after.documentos=()=>{
       if(f==='h4'||f==='p')document.execCommand('formatBlock',false,f);else if(f==='ul')document.execCommand('insertUnorderedList');else if(f==='b')document.execCommand('bold');
       else if(f==='mk'){const t=sel.toString();if(!t.trim()){toast('Seleccioná el texto a marcar');return}document.execCommand('insertHTML',false,`<span class="miss" data-mk>${esc(t)}</span>&nbsp;`)}});
     $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;S.doc.cvDraft=null;S.doc.itemsDraft=null;render()});
-    $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;const k=S.doc.tpl,secs=JSON.parse(JSON.stringify(edCollect()));
-      const pc={...(o.obj.portadas||{})};if(S.doc.cvDraft&&Object.keys(S.doc.cvDraft).length)pc[k]={...S.doc.cvDraft};else delete pc[k];
-      const itx=o.col==='presupuestos'&&S.doc.itemsDraft?{items:JSON.parse(JSON.stringify(S.doc.itemsDraft.filter(i=>(i.concepto||'').trim()||(i.detalle||'').trim())))}:{};
-      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs},portadas:pc,...itx});const y=window.scrollY;S._noCol=true;render();window.scrollTo(0,y);toast('Guardado. Podés seguir editando.')}catch(err){b.disabled=false}});
+    $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;edCollect();
+      try{await docSaveMerged(o,S.doc.tpl);const y=window.scrollY;S._noCol=true;render();window.scrollTo(0,y);toast('Guardado. Podés seguir editando.')}catch(err){b.disabled=false}});
     $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})},pc={...(o.obj.portadas||{})};delete t[S.doc.tpl];delete pc[S.doc.tpl];
       try{await save(o.col,o.id,{...o.obj,textos:t,portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
   }
@@ -1784,10 +1794,8 @@ after.documentos=()=>{
       document.querySelectorAll('#ded .dsec').forEach((r,j)=>r.classList.toggle('on',j===i));const r=document.querySelector(`#ded .dsec[data-di="${i}"]`);if(r){r.scrollIntoView({block:'nearest',behavior:'smooth'});r.querySelector('textarea')?.focus({preventScroll:true})}});
     if(S.doc.edFocus!=null)document.querySelector(`#ded .dsec[data-di="${S.doc.edFocus}"]`)?.scrollIntoView({block:'nearest'});
     $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;S.doc.cvDraft=null;S.doc.itemsDraft=null;render()});
-    $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;const k=S.doc.tpl,secs=dedRead();
-      const pc={...(o.obj.portadas||{})};if(S.doc.cvDraft&&Object.keys(S.doc.cvDraft).length)pc[k]={...S.doc.cvDraft};else delete pc[k];
-      const itx=o.col==='presupuestos'&&S.doc.itemsDraft?{items:JSON.parse(JSON.stringify(S.doc.itemsDraft.filter(i=>(i.concepto||'').trim()||(i.detalle||'').trim())))}:{};
-      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs},portadas:pc,...itx});const y=window.scrollY;S._noCol=true;render();window.scrollTo(0,y);toast('Guardado. Podés seguir editando.')}catch(err){b.disabled=false}});
+    $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;S.doc.draft=dedRead();
+      try{await docSaveMerged(o,S.doc.tpl);const y=window.scrollY;S._noCol=true;render();window.scrollTo(0,y);toast('Guardado. Podés seguir editando.')}catch(err){b.disabled=false}});
     $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})},pc={...(o.obj.portadas||{})};delete t[S.doc.tpl];delete pc[S.doc.tpl];
       try{await save(o.col,o.id,{...o.obj,textos:t,portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
   }
