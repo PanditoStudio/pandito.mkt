@@ -159,7 +159,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .side{position:sticky;top:80px}
 .ded{max-height:calc(100vh - 110px);overflow:auto;padding-right:4px}.ded .dsec{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--sf)}.ded .dsec.on{border-color:var(--brand)}.ded textarea{min-height:120px;font-size:13px}.ded .dbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px}
 .pv.editing .sheet{cursor:pointer}.pv.editing .sheet:hover{outline:2px dashed var(--brand);outline-offset:-6px}
-.pv.inl .sheet{cursor:auto}.pv.inl .sheet:hover{outline:0}.pv.inl [contenteditable="true"]{outline:1.5px dashed transparent;outline-offset:6px;border-radius:4px;cursor:text;transition:outline-color .15s}.pv.inl [contenteditable="true"]:hover{outline-color:rgba(255,90,60,.45)}.pv.inl [contenteditable="true"]:focus{outline:2px solid var(--brand)}.pv.inl .cover [data-cv]:empty:before{content:'Escribí acá';opacity:.4}.pv.inl .cover h1 span[data-cv]{display:inline-block;min-width:1em}
+.pv.inl .sheet{cursor:auto}.pv.inl .sheet:hover{outline:0}.pv.inl [contenteditable="true"]{outline:1.5px dashed transparent;outline-offset:6px;border-radius:4px;cursor:text;transition:outline-color .15s}.pv.inl [contenteditable="true"]:hover{outline-color:rgba(255,90,60,.45)}.pv.inl [contenteditable="true"]:focus{outline:2px solid var(--brand)}.pv.inl .dblk:has(.itedit)::after{content:'se guarda en el presupuesto'}.pv.inl [data-itf="precio"]:empty:before{content:'[precio]';opacity:.5}.pv.inl [data-itf="detalle"]:empty:before{content:'Detalle (opcional)';opacity:.4}.pv.inl [data-itf]{display:inline-block;min-width:2em}.pv.inl small[data-itf]{display:block}.pv.inl .cover [data-cv]:empty:before{content:'Escribí acá';opacity:.4}.pv.inl .cover h1 span[data-cv]{display:inline-block;min-width:1em}
 .pv.inl .dv{background:rgba(255,90,60,.12);border-radius:4px;padding:0 2px;cursor:default}.pv.inl .dblk{position:relative;cursor:default}.pv.inl .dblk::after{content:'automático';position:absolute;top:-10px;right:0;font-size:10px;background:var(--pri);color:#fff;padding:1px 6px;border-radius:99px;letter-spacing:.04em}
 .edbar{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:6px;align-items:center;font-family:inherit}.edbar select,.edbar button{font:500 12px/1 inherit;font-family:inherit;padding:7px 10px;border-radius:99px;border:1px solid rgba(0,0,0,.15);background:#fff;color:#1a1a1a;cursor:pointer}.edbar button:hover{background:#ffd9d0}
 .edsec{position:relative;padding-top:34px}.edsec .edbar{top:0;right:0}
@@ -455,7 +455,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-21-2';
+const APP_V='2026-12-21-3';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -1439,7 +1439,8 @@ function blocks(cli,pre){
   const e=est(),c=cli||{},p=pre||{},t=tot(p);
   const items=(p.items||[]);
   return{
-   tabla_servicios:()=>items.length?`<table class="d-tbl${items.length>8?' many':''}"><thead><tr><th>Servicio</th><th>Modalidad</th><th class="r">Importe</th></tr></thead><tbody>${items.map(i=>`<tr><td><b>${esc(i.concepto)}</b>${+i.cant>1?' ×'+esc(i.cant):''}${i.detalle?`<small>${esc(i.detalle)}</small>`:''}</td><td>${i.modo==='mensual'?'Mensual':'Pago único'}</td><td class="r">${+i.precio?money((+i.cant||1)*(+i.precio||0),curP(p))+(i.modo==='mensual'?' /mes':''):'<span class="miss">[precio]</span>'}</td></tr>`).join('')}</tbody></table>`:`<p><span class="miss">[elegí un presupuesto con servicios]</span></p>`,
+   tabla_servicios:()=>{const ie=ED&&!!S.doc?.itemsDraft,ce=(j,f)=>ie?` contenteditable="true" data-it="${j}" data-itf="${f}"`:'';
+    return items.length?`<table class="d-tbl${items.length>8?' many':''}${ie?' itedit':''}"><thead><tr><th>Servicio</th><th>Modalidad</th><th class="r">Importe${ie?' ('+curP(p)+')':''}</th></tr></thead><tbody>${items.map((i,j)=>`<tr><td><b${ce(j,'concepto')}>${esc(i.concepto)}</b>${+i.cant>1?' ×'+esc(i.cant):''}${i.detalle||ie?`<small${ce(j,'detalle')}>${esc(i.detalle||'')}</small>`:''}</td><td>${i.modo==='mensual'?'Mensual':'Pago único'}</td><td class="r">${ie?`<span${ce(j,'precio')}>${+i.precio||''}</span>${i.modo==='mensual'?' /mes':''}`:+i.precio?money((+i.cant||1)*(+i.precio||0),curP(p))+(i.modo==='mensual'?' /mes':''):'<span class="miss">[precio]</span>'}</td></tr>`).join('')}</tbody></table>`:`<p><span class="miss">[elegí un presupuesto con servicios]</span></p>`},
    inversion:()=>(t.u||t.m)?`<div class="inv">${t.u?`<div class="dk"><small>Servicios de pago único</small><b>${money(t.u,curP(p))}</b><small>${curP(p)}</small></div>`:''}${t.m?`<div><small>Servicios mensuales</small><b>${money(t.m,curP(p))}</b><small>${curP(p)} por mes</small></div>`:''}</div>${curP(p)==='USD'?'<p class="inv-nota">Precios en dólares estadounidenses. Si pagás en pesos, se toma el tipo de cambio del día en que hacés el pago.</p>':''}`:`<p><span class="miss">[${items.length?'cargá los precios en el presupuesto':'elegí un presupuesto'}]</span></p>`,
    firmas:()=>`<div class="firmas"><div><b>PANDITO</b><br>${esc(e.razonSocial)||'<span class="miss">[razón social]</span>'}<br>Firma:<br>Aclaración: ${esc(e.firmante)}<br>CUIT: ${esc(e.cuit)}</div><div><b>EL CLIENTE</b><br>${esc(c.razonSocial||c.nombre)}<br>Firma:<br>Aclaración: ${esc(c.contacto)}<br>CUIT/DNI: ${esc(c.cuit)}</div></div>`,
    recursos:()=>{const ls=(c.recursos||'').split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(x=>x[0]);return ls.length?`<ul class="res">${ls.map(([n,u])=>`<li><b>${esc(n)}</b>${safeUrl(u)?`<a href="${esc(u)}">${esc(u)}</a>`:esc(u||'')}</li>`).join('')}</ul>`:`<p><span class="miss">[cargá los recursos en la ficha del cliente]</span></p>`},
@@ -1510,6 +1511,7 @@ const inlineOk=k=>['paginas','flujo'].includes(TPL[k]?.modo);
 const LAYS=[['','Diseño: original'],['std','Diseño: texto'],['cards2','Diseño: tarjetas'],['steps','Diseño: pasos'],['services','Diseño: servicios'],['split','Diseño: dos columnas']];
 function edBar(i,N,s,pg){return `<div class="edbar" data-skip contenteditable="false">${pg&&i<N-1?`<select data-elay="${i}" title="Diseño de la página">${LAYS.map(([v,l])=>`<option value="${v}" ${v===(s.lay||'')?'selected':''}>${l}</option>`).join('')}</select>`:''}${i>0?`<button type="button" data-eup="${i}" title="Subir">↑</button>`:''}<button type="button" data-eadd="${i}">+ ${pg?'Página':'Sección'}</button>${N>1?`<button type="button" data-erm="${i}">Quitar</button>`:''}</div>`}
 function buildDoc_(k,cli,pre,opt,ed){
+  if(ed&&pre&&S.doc.itemsDraft)pre={...pre,items:S.doc.itemsDraft};
   const T={...tplOf(k),secciones:docSecs(k,cli,pre)},m=marca(),e=est(),V=ctx(cli,pre,opt),B=blocks(cli,pre);
   const style=`--pri:${m.primario};--dk:${m.oscuro};--lt:${m.claro};--so:${m.suave};--ff:'${m.fuente}'`;
   const nm=cli?.nombre||'';
@@ -1721,6 +1723,8 @@ function edCollect(){const z=$('#pvz');if(!z||!S.doc.draft)return S.doc.draft;
   z.querySelectorAll('[data-sec]').forEach(sec=>{const i=+sec.dataset.sec,o=S.doc.draft[i];if(!o)return;
     const t=sec.querySelector('[data-f="titulo"]'),b=sec.querySelector('[data-f="cuerpo"]');
     if(t)o.titulo=one_(inMd(t));if(b)o.cuerpo=blkMd(b)});
+  if(S.doc.itemsDraft)z.querySelectorAll('[data-itf]').forEach(el=>{const o=S.doc.itemsDraft[+el.dataset.it];if(!o)return;const f=el.dataset.itf,v=one_(el.textContent);
+    if(f==='precio'){const n=v.replace(/[^\d,.]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.');o.precio=n?Number(n)||0:0}else o[f]=v});
   if(S.doc.cvDraft)z.querySelectorAll('[data-cv]').forEach(el=>{const f=el.dataset.cv,v=one_(el.textContent);if(v===el.dataset.def)delete S.doc.cvDraft[f];else S.doc.cvDraft[f]=v});
   return S.doc.draft}
 const one_=x=>x.replace(/\n/g,' ').replace(/\s+/g,' ').trim();
@@ -1728,11 +1732,11 @@ function dedRead(){return [...document.querySelectorAll('#ded .dsec')].map((r,i)
 after.documentos=()=>{
   $('#ded_on')?.addEventListener('click',()=>{const k=S.doc.tpl,a=docArgs(k);if(!a)return;
     if(isNuevo(k)&&!S.presupuestos[S.doc.npre]){toast('Elegí un presupuesto: los cambios del documento se guardan ahí');return}
-    S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.cvDraft=JSON.parse(JSON.stringify(TPL[k]?.nuevo?a[1]?.portadas?.[k]||{}:a[0]?.portadas?.[k]||{}));S.doc.draftK=k;const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;render()});
+    S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.cvDraft=JSON.parse(JSON.stringify(TPL[k]?.nuevo?a[1]?.portadas?.[k]||{}:a[0]?.portadas?.[k]||{}));S.doc.itemsDraft=isNuevo(k)&&a[1]?.items?.length?JSON.parse(JSON.stringify(a[1].items)):null;S.doc.draftK=k;const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;render()});
   if(S.doc.edit&&$('#dedi')){const z=$('#pvz');
     const keep=fn=>{const y=window.scrollY;edCollect();fn(S.doc.draft);S._noCol=true;render();window.scrollTo(0,y)};
     z?.addEventListener('paste',e=>{if(!e.target.closest('[contenteditable="true"]'))return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
-    z?.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-f="titulo"],[data-cv]')){e.preventDefault()}});
+    z?.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-f="titulo"],[data-cv],[data-itf]')){e.preventDefault()}});
     z?.addEventListener('change',e=>{const sl=e.target.closest('[data-elay]');if(!sl)return;keep(d=>{const o=d[+sl.dataset.elay];if(sl.value)o.lay=sl.value;else delete o.lay})});
     z?.addEventListener('click',e=>{const b=e.target.closest('[data-eup],[data-erm],[data-eadd]');if(!b)return;e.preventDefault();
       keep(d=>{if(b.dataset.eup){const i=+b.dataset.eup;[d[i-1],d[i]]=[d[i],d[i-1]]}else if(b.dataset.erm){d.splice(+b.dataset.erm,1)}else{const i=+b.dataset.eadd;d.splice(i+1,0,{id:'p'+uid(),titulo:'Nueva página',cuerpo:'Escribí acá.',lay:'std'})}})});
@@ -1741,10 +1745,11 @@ after.documentos=()=>{
       if(!sel.rangeCount||!sel.anchorNode||!z.contains(sel.anchorNode)||!sel.anchorNode.parentElement?.closest('[data-f="cuerpo"]')){toast('Primero hacé clic en el texto del documento');return}
       if(f==='h4'||f==='p')document.execCommand('formatBlock',false,f);else if(f==='ul')document.execCommand('insertUnorderedList');else if(f==='b')document.execCommand('bold');
       else if(f==='mk'){const t=sel.toString();if(!t.trim()){toast('Seleccioná el texto a marcar');return}document.execCommand('insertHTML',false,`<span class="miss" data-mk>${esc(t)}</span>&nbsp;`)}});
-    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;S.doc.cvDraft=null;render()});
+    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;S.doc.cvDraft=null;S.doc.itemsDraft=null;render()});
     $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;const k=S.doc.tpl,secs=JSON.parse(JSON.stringify(edCollect()));
       const pc={...(o.obj.portadas||{})};if(S.doc.cvDraft&&Object.keys(S.doc.cvDraft).length)pc[k]={...S.doc.cvDraft};else delete pc[k];
-      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs},portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
+      const itx=o.col==='presupuestos'&&S.doc.itemsDraft?{items:JSON.parse(JSON.stringify(S.doc.itemsDraft))}:{};
+      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs},portadas:pc,...itx});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
     $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})},pc={...(o.obj.portadas||{})};delete t[S.doc.tpl];delete pc[S.doc.tpl];
       try{await save(o.col,o.id,{...o.obj,textos:t,portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
   }
@@ -1759,10 +1764,11 @@ after.documentos=()=>{
     $('#pv')?.addEventListener('click',e=>{const sh=e.target.closest('[data-sec]');if(!sh)return;const i=+sh.dataset.sec;S.doc.edFocus=i;
       document.querySelectorAll('#ded .dsec').forEach((r,j)=>r.classList.toggle('on',j===i));const r=document.querySelector(`#ded .dsec[data-di="${i}"]`);if(r){r.scrollIntoView({block:'nearest',behavior:'smooth'});r.querySelector('textarea')?.focus({preventScroll:true})}});
     if(S.doc.edFocus!=null)document.querySelector(`#ded .dsec[data-di="${S.doc.edFocus}"]`)?.scrollIntoView({block:'nearest'});
-    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;S.doc.cvDraft=null;render()});
+    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;S.doc.cvDraft=null;S.doc.itemsDraft=null;render()});
     $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;const k=S.doc.tpl,secs=dedRead();
       const pc={...(o.obj.portadas||{})};if(S.doc.cvDraft&&Object.keys(S.doc.cvDraft).length)pc[k]={...S.doc.cvDraft};else delete pc[k];
-      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs},portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
+      const itx=o.col==='presupuestos'&&S.doc.itemsDraft?{items:JSON.parse(JSON.stringify(S.doc.itemsDraft))}:{};
+      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs},portadas:pc,...itx});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
     $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})},pc={...(o.obj.portadas||{})};delete t[S.doc.tpl];delete pc[S.doc.tpl];
       try{await save(o.col,o.id,{...o.obj,textos:t,portadas:pc});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
   }
