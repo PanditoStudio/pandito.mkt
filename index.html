@@ -457,7 +457,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-21-16';
+const APP_V='2026-12-21-17';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -1777,11 +1777,19 @@ const jcp=x=>x==null?x:JSON.parse(JSON.stringify(x));
 function docBase(){S.doc.base={blk:jcp(S.doc.blkDraft),secs:jcp(S.doc.draft),cv:jcp(S.doc.cvDraft),items:jcp(S.doc.itemsDraft)}}
 async function freshOf(o){try{const {data,error}=await S.sb.from('registros').select('data').eq('coleccion',o.col).eq('id',o.id).maybeSingle();if(!error&&data?.data){S[o.col][o.id]=data.data;return data.data}}catch(_e){}return S[o.col]?.[o.id]||o.obj}
 async function docSaveMerged(o,k){const J=JSON.stringify,B=S.doc.base||{},fr=await freshOf(o);
-  let secs=jcp(S.doc.draft)||[];const fs=fr.textos?.[k];
-  if(fs?.length&&B.secs){const bm=Object.fromEntries(B.secs.filter(x=>x.id).map(x=>[x.id,J(x)])),fm=Object.fromEntries(fs.filter(x=>x.id).map(x=>[x.id,x]));secs=secs.map(d=>d.id&&bm[d.id]===J(d)&&fm[d.id]?fm[d.id]:d)}
-  const pc={...(fr.portadas||{})};if(J(S.doc.cvDraft||{})!==J(B.cv||{})){if(S.doc.cvDraft&&Object.keys(S.doc.cvDraft).length)pc[k]={...S.doc.cvDraft};else delete pc[k]}
+  /* fusión por sección: solo se pisa lo que cambió en ESTA edición; lo demás (orden, páginas, textos) queda como está guardado */
+  const draft=jcp(S.doc.draft)||[],fs=jcp(fr.textos?.[k])||null,bs=B.secs||[];let secs=draft;
+  if(fs&&fs.length&&bs.length&&draft.every(x=>x.id)&&bs.every(x=>x.id)&&fs.every(x=>x.id)){
+    const bm=Object.fromEntries(bs.map(x=>[x.id,J(x)])),dm=Object.fromEntries(draft.map(x=>[x.id,x])),fm=Object.fromEntries(fs.map(x=>[x.id,x]));
+    const chg=id=>dm[id]&&bm[id]!==J(dm[id]);
+    if(J(bs.map(x=>x.id))===J(draft.map(x=>x.id))){secs=fs.map(x=>chg(x.id)?dm[x.id]:x)}
+    else{secs=draft.filter(x=>fm[x.id]||chg(x.id)||!bm[x.id]).map(x=>chg(x.id)||!bm[x.id]?x:fm[x.id]);
+      fs.forEach((x,n)=>{if(!bm[x.id]&&!secs.some(y=>y.id===x.id)){const prev=n?fs[n-1].id:null,at=prev?secs.findIndex(y=>y.id===prev)+1:0;secs.splice(at,0,x)}})}}
+  const mergeObj=(fresh,dr,base)=>{const out={...(fresh||{})},d=dr||{},b=base||{};new Set([...Object.keys(d),...Object.keys(b)]).forEach(key=>{if(J(d[key])===J(b[key]))return;if(d[key]===undefined)delete out[key];else out[key]=jcp(d[key])});return out};
+  const pc={...(fr.portadas||{})};if(J(S.doc.cvDraft||{})!==J(B.cv||{})){const m=mergeObj(pc[k],S.doc.cvDraft,B.cv);if(Object.keys(m).length)pc[k]=m;else delete pc[k]}
   const itx=o.col==='presupuestos'&&S.doc.itemsDraft&&J(S.doc.itemsDraft)!==J(B.items)?{items:jcp(S.doc.itemsDraft.filter(i=>(i.concepto||'').trim()||(i.detalle||'').trim()))}:{};
-  const bl={...(fr.bloques||{})};if(J(S.doc.blkDraft||{})!==J(B.blk||{})){if(S.doc.blkDraft&&Object.keys(S.doc.blkDraft).length)bl[k]={...S.doc.blkDraft};else delete bl[k]}
+  const bl={...(fr.bloques||{})};if(J(S.doc.blkDraft||{})!==J(B.blk||{})){const m=mergeObj(bl[k],S.doc.blkDraft,B.blk);if(Object.keys(m).length)bl[k]=m;else delete bl[k]}
+  try{await S.sb.from('registros').insert({coleccion:'historial',id:o.col+':'+o.id+':'+new Date().toISOString(),data:{col:o.col,id:o.id,doc:k,quien:localStorage.getItem('pandito-quien')||'',data:fr}})}catch(_e){}
   const data={...fr,textos:{...(fr.textos||{}),[k]:secs},portadas:pc,bloques:bl,...itx};await save(o.col,o.id,data);S.doc.blkDraft=jcp(bl[k]||{});
   S.doc.draft=jcp(secs);S.doc.cvDraft=jcp(pc[k]||{});if(o.col==='presupuestos'&&S.doc.itemsDraft)S.doc.itemsDraft=jcp(data.items||[]);docBase()}
 function dedRead(){return [...document.querySelectorAll('#ded .dsec')].map((r,i)=>{const o={...(S.doc.draft[i]||{})};r.querySelectorAll('[data-ds]').forEach(x=>o[x.dataset.ds]=x.value);if(!o.lay)delete o.lay;return o})}
@@ -2057,7 +2065,7 @@ async function afterLogin(session){
 }
 async function loadAll(){
   COLS.forEach(c=>S[c]={});
-  for(let from=0;;from+=1000){const {data,error}=await sb.from('registros').select('coleccion,id,data').range(from,from+999);if(error){toast('Error cargando datos: '+error.message);break}
+  for(let from=0;;from+=1000){const {data,error}=await sb.from('registros').select('coleccion,id,data').neq('coleccion','historial').range(from,from+999);if(error){toast('Error cargando datos: '+error.message);break}
     data.forEach(r=>{if(S[r.coleccion])S[r.coleccion][r.id]=r.data});if(data.length<1000)break}
   loadFont(S.config.marca?.fuente);
 }
