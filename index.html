@@ -155,6 +155,7 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .items .it{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) 120px 70px 130px 36px;gap:8px;align-items:end;margin-bottom:8px}
 .items .it input,.items .it select{width:100%;font-size:15px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--sf)}
 .x{border:0;background:none;cursor:pointer;color:var(--mut);font-size:20px;min-height:36px}
+.dtop{position:sticky;top:calc(var(--hh,56px) + 8px);z-index:15;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--bg,#fbfbfb);border:1.5px solid var(--line,#e5e0dc);border-radius:14px;padding:8px 10px;margin-bottom:12px;box-shadow:0 -10px 0 var(--bg,#f6f2ef),0 6px 18px rgba(0,0,0,.06)}.dtop.ed{border-color:var(--brand,#ff5a3c)}.dtop .dt-t{font-size:14px;white-space:nowrap}.dtop .dt-sp{flex:1}.dt-sel{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}.dt-sel select{max-width:330px;padding:6px 8px;font-size:13px;border-radius:9px}.dt-sel select.need{outline:2px solid var(--brand,#ff5a3c)}.dt-sel select.pulse{animation:dtp 1s 2}@keyframes dtp{50%{outline-offset:4px}}.dt-pg{display:flex;flex-wrap:wrap;align-items:center;gap:3px;font-size:11px;color:var(--mut)}.dt-pg span{margin-right:3px}.dt-pg button{min-width:24px;height:24px;border:0;border-radius:6px;background:var(--sf,#f1ece8);font:inherit;font-size:11px;cursor:pointer;color:var(--ink,#1a1a1a)}.dt-pg button.on{background:var(--brand,#ff5a3c);color:#fff}.dtop .edtools{gap:4px}.dtop .edtools button{font-size:12px;padding:4px 8px}.pvz[title]{cursor:text}
 .docs{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
 .side{position:sticky;top:80px}
 .ded{max-height:calc(100vh - 110px);overflow:auto;padding-right:4px}.ded .dsec{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--sf)}.ded .dsec.on{border-color:var(--brand)}.ded textarea{min-height:120px;font-size:13px}.ded .dbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px}
@@ -455,7 +456,7 @@ const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','se
 const fLong=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${+d} de ${MES[+m-1]} de ${y}`};
 const fShort=iso=>{if(!iso)return '';const[y,m,d]=iso.split('-');return `${d}/${m}/${y.slice(2)}`};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const APP_V='2026-12-21-9';
+const APP_V='2026-12-21-10';
 (()=>{let shown=false;const chk=async()=>{if(shown||document.hidden)return;try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const APP_V='([^']+)'/);
   if(m&&m[1]!==APP_V){shown=true;const d=document.createElement('div');d.className='newv';d.innerHTML='Hay una versión nueva de la web <button type="button">Actualizar</button>';d.querySelector('button').onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}};
   setInterval(chk,5*60e3);document.addEventListener('visibilitychange',chk);setTimeout(chk,30e3)})();
@@ -1649,16 +1650,14 @@ function vDocumentos(){
   const nc=d.nc||(d.nc={});
   const legal=d.tpl==='acuerdo'?`<div class="note"><b>Borrador legal.</b> Está pensado para Argentina (Código Civil y Comercial, Ley 11.723 y Ley 25.326), pero revisalo con un abogado o abogada antes de usarlo con clientes.</div>`:d.tpl==='cobro'?`<div class="note"><b>No reemplaza la factura.</b> La factura electrónica se emite por ARCA; confirmá con el contador la condición fiscal del estudio (Ajustes).</div>`:d.tpl==='metricas'?`<div class="note">Por ahora los números se cargan a mano. Más adelante los traemos directo de Meta.</div>`:'';
   const tplBtn=(k)=>`<button class="tpl" data-tpl="${k}" aria-pressed="${k===d.tpl}"><span class="n">${TPL_ORDER.indexOf(k)+1}</span><span><b>${TPL[k].nombre}</b><small>${TPL[k].desc}</small></span></button>`;
-  const cliSel=`<label class="f">Cliente<select id="d_cli"><option value="">Elegí un cliente</option>${clis.map(c=>`<option value="${esc(c.id)}" ${c.id===d.cli?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>`;
   const c=S.clientes[d.cli]||{};
   let panel='';
   if(nuevo){
-    panel=`<label class="f">Presupuesto (opcional)<select id="d_npre"><option value="">Sin presupuesto</option>${allPres.map(p=>`<option value="${esc(p.id)}" ${p.id===d.npre?'selected':''}>${esc(p.numero)} · ${esc(p.titulo||'')}${p.clienteId&&S.clientes[p.clienteId]?' · '+esc(cliName(p.clienteId)):''}</option>`).join('')}</select></label>
-    <div class="f"><b style="color:var(--ink);font-size:14px">Datos del cliente nuevo</b><span>Se usan en la propuesta, el acuerdo y la bienvenida. Si los dejás vacíos, el texto dice “tu marca”.</span></div>
+    panel=`<div class="f"><b style="color:var(--ink);font-size:14px">Datos del cliente nuevo</b><span>Se usan en la propuesta, el acuerdo y la bienvenida. Si los dejás vacíos, el texto dice “tu marca”.</span></div>
     ${NC_FIELDS.map(([k,l,t])=>`<label class="f">${l}<input data-nc="${k}" type="${t||'text'}" value="${esc(nc[k]||'')}"></label>`).join('')}
     <button type="button" class="btn sm ghost" id="nc_clear">Vaciar datos del cliente</button>`;
   }else{
-    panel=cliSel;
+    panel='';
     if(d.tpl==='cobro')panel+=`<label class="f">Presupuesto<select id="d_pre"><option value="">Ninguno</option>${pres.map(p=>`<option value="${esc(p.id)}" ${p.id===d.pre?'selected':''}>${esc(p.numero)} · ${esc(p.titulo)}</option>`).join('')}</select></label>
      <label class="f">Qué se cobra<select id="d_modo">${[['todo','Todo el presupuesto'],['mensual','Abono mensual'],['sena','Seña de servicios únicos'],['saldo','Saldo de servicios únicos']].map(([v,l])=>`<option value="${v}" ${v===d.modo?'selected':''}>${l}</option>`).join('')}</select></label>
      <label class="f">Período<input id="d_per" value="${esc(d.periodo)}" placeholder="Enero 2027"></label>
@@ -1683,27 +1682,33 @@ function vDocumentos(){
   const own=docOwner();
   if(d.edit&&(d.draftK!==d.tpl||d.draftO!==(own?own.col+own.id:''))){d.edit=false;d.draft=null}
   if(d.edit&&ready&&inlineOk(d.tpl)){
-    panel=`<div class="ded" id="dedi"><div class="f"><b style="color:var(--ink);font-size:15px">Editando ${esc(T.nombre)}</b><span>Hacé clic en cualquier texto del documento y escribí. Lo resaltado en naranja se completa solo con los datos del cliente o del presupuesto. Arriba de cada página tenés el diseño y los botones para subir, quitar o agregar páginas.</span></div>
-    <div class="f"><b style="color:var(--ink);font-size:13px">Formato del texto seleccionado</b><div class="edtools"><button type="button" class="btn sm ghost" data-fmt="h4">Subtítulo</button><button type="button" class="btn sm ghost" data-fmt="p">Texto</button><button type="button" class="btn sm ghost" data-fmt="ul">Lista</button><button type="button" class="btn sm ghost" data-fmt="b"><b>Negrita</b></button><button type="button" class="btn sm ghost" data-fmt="mk">Marcar a completar</button></div></div>
+    panel=`<div class="ded"><div class="f"><b style="color:var(--ink);font-size:15px">Editando ${esc(T.nombre)}</b><span>Hacé clic en cualquier texto del documento y escribí. Lo resaltado en naranja se completa solo con los datos del cliente o del presupuesto. Arriba de cada página tenés el diseño y los botones para subir, quitar o agregar páginas. Con ✥ movés los cuadros de texto.</span></div>
+    <p class="m" style="margin:0;color:var(--mut);font-size:12.5px">Guardar y salir están en la barra de arriba del documento, que te acompaña mientras bajás. También podés guardar con ${/Mac/.test(navigator.platform)?'⌘':'Ctrl'}+S.</p>
     <p class="m" style="margin:0;color:var(--mut);font-size:12.5px">Los cambios se guardan solo para ${own?esc(own.label):'este documento'}; la plantilla de los demás clientes no cambia.</p>
-    <div class="dbar"><button type="button" class="btn pri" id="ded_save">Guardar cambios</button><button type="button" class="btn ghost" id="ded_cancel">Salir de la edición</button>${own?.has?'<button type="button" class="btn danger" id="ded_reset">Volver al texto de la plantilla</button>':''}</div></div>`}
+    ${own?.has?'<button type="button" class="btn danger sm" id="ded_reset">Volver al texto de la plantilla</button>':''}</div>`}
   else if(d.edit&&ready){const secs=d.draft||[],pg=T.modo==='paginas';
     panel=`<div class="ded" id="ded"><div class="f"><b style="color:var(--ink);font-size:15px">Editando ${esc(T.nombre)}</b><span>Los cambios se guardan solo para ${own?esc(own.label):'este documento'}; la plantilla de los demás clientes no cambia. Tocá una página del documento para ir a su texto. Usá ## para subtítulos, - para listas, **negrita** y [[texto]] para marcar algo a completar.</span></div>
     ${secs.map((x,i)=>`<div class="dsec${d.edFocus===i?' on':''}" data-di="${i}"><div class="row" style="gap:6px;align-items:end"><label class="f" style="flex:1">${pg?'Página '+(i+2):'Sección '+(i+1)}<input data-ds="titulo" value="${esc(x.titulo||'')}"></label>${pg&&i<secs.length-1?`<label class="f">Diseño<select data-ds="lay">${[['','Original'],['std','Texto'],['cards2','Tarjetas'],['steps','Pasos'],['services','Servicios']].map(([v,l])=>`<option value="${v}" ${v===(x.lay||'')?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
      <label class="f" style="margin-top:6px"><textarea data-ds="cuerpo">${esc(x.cuerpo||'')}</textarea></label>
      <div class="row" style="gap:6px;margin-top:6px">${i>0?`<button type="button" class="btn sm ghost" data-dup="${i}">↑ Subir</button>`:''}${secs.length>1?`<button type="button" class="btn sm ghost" data-drm="${i}">Quitar</button>`:''}${pg?`<button type="button" class="btn sm ghost" data-dadd="${i}">+ Página después</button>`:''}</div></div>`).join('')}
     <div class="dbar"><button type="button" class="btn pri" id="ded_save">Guardar cambios</button><button type="button" class="btn ghost" id="ded_cancel">Salir de la edición</button>${own?.has?'<button type="button" class="btn danger" id="ded_reset">Volver al texto de la plantilla</button>':''}</div></div>`}
+  const inl=d.edit&&ready&&inlineOk(d.tpl),sideEd=d.edit&&ready&&!inl;
+  const selTop=nuevo?`<label class="dt-sel"><span>Presupuesto</span><select id="d_npre"${!d.npre?' class="need"':''}><option value="">Sin presupuesto</option>${allPres.map(p=>`<option value="${esc(p.id)}" ${p.id===d.npre?'selected':''}>${esc(p.numero)} · ${esc(p.titulo||'')}${p.clienteId&&S.clientes[p.clienteId]?' · '+esc(cliName(p.clienteId)):''}</option>`).join('')}</select></label>`
+    :`<label class="dt-sel"><span>Cliente</span><select id="d_cli"${!d.cli?' class="need"':''}><option value="">Elegí un cliente</option>${clis.map(c=>`<option value="${esc(c.id)}" ${c.id===d.cli?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></label>`;
+  const mac=/Mac/.test(navigator.platform)?'⌘':'Ctrl';
+  const bar=inl?`<div class="dtop ed" id="dedi"><b class="dt-t">✎ Editando</b><div class="edtools"><button type="button" class="btn sm ghost" data-fmt="h4" title="Subtítulo">Subtítulo</button><button type="button" class="btn sm ghost" data-fmt="p">Texto</button><button type="button" class="btn sm ghost" data-fmt="ul">• Lista</button><button type="button" class="btn sm ghost" data-fmt="b"><b>N</b></button><button type="button" class="btn sm ghost" data-fmt="mk" title="Marcar como dato a completar">Marcar</button></div><span class="dt-sp"></span><span class="dt-pg" id="dpages"></span><button type="button" class="btn sm pri" id="ded_save" title="${mac}+S">Guardar</button><button type="button" class="btn sm ghost" id="ded_cancel" title="Esc saca el cursor del texto; Salir cierra la edición">Salir</button></div>`
+    :sideEd?`<div class="dtop"><b class="dt-t">✎ Editando ${esc(T.nombre)}</b><span class="dt-sp"></span><span class="dt-pg" id="dpages"></span></div>`
+    :`<div class="dtop">${selTop}${ready?`<button type="button" class="btn sm pri" id="ded_on" title="También podés hacer doble clic sobre el documento">✎ Editar${own?.has?' <small>(con textos propios)</small>':''}</button><button type="button" class="btn sm ghost" id="dl_top">⬇ PDF</button>`:''}<span class="dt-sp"></span><span class="dt-pg" id="dpages"></span></div>`;
   return `<h1>Documentos</h1><p class="sub">Los documentos de onboarding son para clientes nuevos: completá sus datos acá y descargalos. El aviso de cobro, el cierre de etapa, el reporte de métricas y el calendario son para las marcas que ya trabajan con pandito.</p>
   <div class="docs"><div class="side">
    <div class="tpls"${d.edit&&ready?' style="display:none"':''}><span class="tgrp">Para clientes nuevos</span>${TPL_ORDER.filter(isNuevo).map(tplBtn).join('')}<span class="tgrp">Para clientes actuales</span>${TPL_ORDER.filter(k=>!isNuevo(k)).map(tplBtn).join('')}</div>
    <div class="card"><div class="fg" style="grid-template-columns:1fr">
     ${panel}${d.edit&&ready?'</div></div></div>':`
-    ${ready?`<button class="btn" id="ded_on">Editar este documento${own?.has?' (tiene textos propios)':''}</button>`:''}
     <div class="f">Qué descargar<div class="dlc" id="dlc">${TPL_ORDER.filter(k=>isNuevo(k)===nuevo).map(k=>`<label><input type="checkbox" value="${k}" ${(d.sel||[d.tpl]).includes(k)?'checked':''}> ${TPL[k].nombre}</label>`).join('')}</div></div>
     <button class="btn pri" id="dl" ${ready?'':'disabled'}>${dlLabel()}</button>
     ${T.modo==='calendario'?'':'<button class="btn ghost" data-a="editThisTpl">Editar textos de esta plantilla</button>'}
    </div></div></div>`}
-   <div>${legal}<div class="pv${d.edit?(inlineOk(d.tpl)?' inl':' editing'):''}" id="pv">${ready?`<div class="pvz" id="pvz">${docHtml(d.tpl)}</div>`:`<div style="background:var(--sf);border-radius:12px;padding:40px;text-align:center;color:var(--mut)">Elegí un cliente para ver el documento armado.<br>Lo resaltado en amarillo son datos que faltan cargar.</div>`}</div></div></div>`;
+   <div>${bar}${legal}<div class="pv${d.edit?(inlineOk(d.tpl)?' inl':' editing'):''}" id="pv">${ready?`<div class="pvz" id="pvz"${!d.edit&&inlineOk(d.tpl)?' title="Doble clic para editar"':''}>${docHtml(d.tpl)}</div>`:`<div style="background:var(--sf);border-radius:12px;padding:40px;text-align:center;color:var(--mut)">Elegí un cliente para ver el documento armado.<br>Lo resaltado en amarillo son datos que faltan cargar.</div>`}</div></div></div>`;
 }
 /* dónde se guardan los textos propios del documento abierto */
 function docOwner(){const d=S.doc,k=d.tpl;
@@ -1763,7 +1768,20 @@ after.documentos=()=>{
   $('#ded_on')?.addEventListener('click',async()=>{const k=S.doc.tpl;
     if(isNuevo(k)&&!S.presupuestos[S.doc.npre]){toast('Elegí un presupuesto: los cambios del documento se guardan ahí');return}
     const o0=docOwner();if(o0)await freshOf(o0);const a=docArgs(k);if(!a)return;
-    S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.cvDraft=JSON.parse(JSON.stringify(TPL[k]?.nuevo?a[1]?.portadas?.[k]||{}:a[0]?.portadas?.[k]||{}));S.doc.blkDraft=jcp((TPL[k]?.nuevo?a[1]?.bloques?.[k]:a[0]?.bloques?.[k])||{});S.doc.itemsDraft=isNuevo(k)&&a[1]?.items?.length?JSON.parse(JSON.stringify(a[1].items)):null;S.doc.draftK=k;docBase();const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;render()});
+    S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.cvDraft=JSON.parse(JSON.stringify(TPL[k]?.nuevo?a[1]?.portadas?.[k]||{}:a[0]?.portadas?.[k]||{}));S.doc.blkDraft=jcp((TPL[k]?.nuevo?a[1]?.bloques?.[k]:a[0]?.bloques?.[k])||{});S.doc.itemsDraft=isNuevo(k)&&a[1]?.items?.length?JSON.parse(JSON.stringify(a[1].items)):null;S.doc.draftK=k;docBase();const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;const y=window.scrollY;render();window.scrollTo(0,y)});
+  $('#dl_top')?.addEventListener('click',()=>$('#dl')?.click());
+  if(!S.doc.edit&&inlineOk(S.doc.tpl))$('#pvz')?.addEventListener('dblclick',e=>{if(e.target.closest('a,button,input,select'))return;
+    if(isNuevo(S.doc.tpl)&&!S.presupuestos[S.doc.npre]){const sl=$('#d_npre');sl?.classList.add('need','pulse');sl?.focus();toast('Elegí arriba el presupuesto: los cambios del documento se guardan ahí');return}
+    window.getSelection()?.removeAllRanges();$('#ded_on')?.click()});
+  {const hh=document.querySelector('header.top')?.offsetHeight||0;document.documentElement.style.setProperty('--hh',hh+'px');
+   const pg=$('#dpages'),sh=[...document.querySelectorAll('#pvz .sheet')];
+   if(pg&&sh.length>1){pg.innerHTML='<span>Pág.</span>'+sh.map((_,i)=>`<button type="button" data-pg="${i}">${i+1}</button>`).join('');
+     const go=i=>{const bar=document.querySelector('.dtop');const off=(bar?.getBoundingClientRect().bottom||0)+12;window.scrollTo({top:window.scrollY+sh[i].getBoundingClientRect().top-off,behavior:'smooth'})};
+     pg.addEventListener('click',e=>{const b=e.target.closest('[data-pg]');if(b)go(+b.dataset.pg)});
+     const mark=()=>{const bar=document.querySelector('.dtop');const lim=(bar?.getBoundingClientRect().bottom||0)+80;let cur=0;sh.forEach((x,i)=>{if(x.getBoundingClientRect().top<lim)cur=i});pg.querySelectorAll('[data-pg]').forEach(b=>b.classList.toggle('on',+b.dataset.pg===cur))};
+     if(window._pgScroll)window.removeEventListener('scroll',window._pgScroll);window._pgScroll=()=>{if(!document.contains(pg)){window.removeEventListener('scroll',window._pgScroll);return}mark()};window.addEventListener('scroll',window._pgScroll,{passive:true});mark()}}
+  if(!window._docKeys){window._docKeys=true;document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&(e.key==='s'||e.key==='S')){const b=document.getElementById('ded_save');if(b&&S.doc?.edit){e.preventDefault();if(!b.disabled)b.click()}}
+    else if(e.key==='Escape'&&S.doc?.edit&&document.getElementById('dedi')&&!document.querySelector('.modal, .ovl')){/* Esc solo saca el foco del texto */document.activeElement?.blur?.()}})}
   if(S.doc.edit&&$('#dedi')){const z=$('#pvz');
     const keep=fn=>{const y=window.scrollY;edCollect();fn(S.doc.draft);S._noCol=true;render();window.scrollTo(0,y)};
     z?.addEventListener('paste',e=>{if(!e.target.closest('[contenteditable="true"]'))return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
