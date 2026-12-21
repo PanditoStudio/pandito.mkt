@@ -159,6 +159,11 @@ label.f input:focus,label.f select:focus,label.f textarea:focus{outline:2px soli
 .side{position:sticky;top:80px}
 .ded{max-height:calc(100vh - 110px);overflow:auto;padding-right:4px}.ded .dsec{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--sf)}.ded .dsec.on{border-color:var(--brand)}.ded textarea{min-height:120px;font-size:13px}.ded .dbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;flex-wrap:wrap;gap:8px}
 .pv.editing .sheet{cursor:pointer}.pv.editing .sheet:hover{outline:2px dashed var(--brand);outline-offset:-6px}
+.pv.inl .sheet{cursor:auto}.pv.inl .sheet:hover{outline:0}.pv.inl [contenteditable="true"]{outline:1.5px dashed transparent;outline-offset:6px;border-radius:4px;cursor:text;transition:outline-color .15s}.pv.inl [contenteditable="true"]:hover{outline-color:rgba(255,90,60,.45)}.pv.inl [contenteditable="true"]:focus{outline:2px solid var(--brand)}
+.pv.inl .dv{background:rgba(255,90,60,.12);border-radius:4px;padding:0 2px;cursor:default}.pv.inl .dblk{position:relative;cursor:default}.pv.inl .dblk::after{content:'automático';position:absolute;top:-10px;right:0;font-size:10px;background:var(--pri);color:#fff;padding:1px 6px;border-radius:99px;letter-spacing:.04em}
+.edbar{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:6px;align-items:center;font-family:inherit}.edbar select,.edbar button{font:500 12px/1 inherit;font-family:inherit;padding:7px 10px;border-radius:99px;border:1px solid rgba(0,0,0,.15);background:#fff;color:#1a1a1a;cursor:pointer}.edbar button:hover{background:#ffd9d0}
+.edsec{position:relative;padding-top:34px}.edsec .edbar{top:0;right:0}
+.edtools{display:flex;flex-wrap:wrap;gap:6px}.edtools button{font-size:13px}
 .tpls{display:grid;grid-template-columns:1fr;gap:6px;margin-bottom:16px}
 .cobr{display:flex;flex-direction:column;gap:6px}.cobr-r{display:grid;grid-template-columns:minmax(0,1fr) 110px 28px;gap:6px;align-items:center}.cobr-r input{width:100%;font-size:14px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:var(--sf);color:var(--ink);min-height:38px}
 .tgrp{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:600;margin:6px 0 2px}.tgrp+.tpl{margin-top:0}
@@ -781,6 +786,7 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS
 {const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))S.tab=h}
 
 function render(){
+  if(S.doc?.edit&&document.getElementById('dedi')&&!S._noCol)edCollect();S._noCol=false;
   if(!S.authed){$('#tabs').innerHTML='';$('#main').innerHTML=S.authState?vLogin():'<p class="empty">Cargando el estudio…</p>';bindLogin();return}
   nav();
   const m=marca();document.documentElement.style.setProperty('--brand',m.primario);
@@ -1444,13 +1450,14 @@ function blocks(cli,pre){
    datos_pago:()=>{const r=[['Alias',e.alias],['CBU/CVU',e.cbu],['Banco',e.banco],['Titular',e.titular],['CUIT',e.cuit]].filter(x=>x[1]);return r.length?`<ul>${r.map(([k,v])=>`<li><strong>${k}:</strong> ${esc(v)}</li>`).join('')}</ul>`:'<p><span class="miss">[cargá los datos bancarios en Ajustes]</span></p>'}
   };
 }
+let ED=false;/* true mientras se dibuja un documento en modo edición directa */
 function md(txt,V,B){
   const out=[];let para=[],list=[];
-  const inline=s=>esc(s).replace(/\{\{(\w+)\}\}/g,(m,k)=>{const v=V[k];return(v===undefined||v===null||v==='')?`<span class="miss">[${k.replace(/_/g,' ')}]</span>`:esc(v)}).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\[\[(.+?)\]\]/g,'<span class="miss">[$1]</span>');
+  const inline=s=>esc(s).replace(/\{\{(\w+)\}\}/g,(m,k)=>{const v=V[k];const h=(v===undefined||v===null||v==='')?`<span class="miss">[${k.replace(/_/g,' ')}]</span>`:esc(v);return ED?`<span class="dv" data-v="${k}" contenteditable="false">${h}</span>`:h}).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\[\[(.+?)\]\]/g,ED?'<span class="miss" data-mk>$1</span>':'<span class="miss">[$1]</span>');
   const flush=()=>{if(para.length){out.push(`<p>${para.map(inline).join('<br>')}</p>`);para=[]}if(list.length){out.push(`<ul>${list.map(x=>`<li>${inline(x)}</li>`).join('')}</ul>`);list=[]}};
   (txt||'').split('\n').forEach(l=>{const t=l.trim();const bm=t.match(/^\{\{(\w+)\}\}$/);
     if(!t){flush();return}
-    if(bm&&B[bm[1]]){flush();out.push(B[bm[1]]());return}
+    if(bm&&B[bm[1]]){flush();out.push(ED?`<div class="dblk" data-blk="${bm[1]}" contenteditable="false">${B[bm[1]]()}</div>`:B[bm[1]]());return}
     if(t.startsWith('## ')){flush();out.push(`<h4>${inline(t.slice(3))}</h4>`);return}
     if(t.startsWith('- ')){if(para.length){out.push(`<p>${para.map(inline).join('<br>')}</p>`);para=[]}list.push(t.slice(2));return}
     if(list.length)flush();para.push(t)});
@@ -1471,10 +1478,11 @@ function coverHtml(k,T,cli,opt,meta){
    <div class="cv-rule"></div>
    <div class="cv-meta"><dl>${meta.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><span class="sig">${esc(e.instagram||e.email||'')}</span></div></div>`;
 }
-function pageHtml({cls='',head,kick,title,body,num,foot,big=true}){
-  return `<div class="sheet ${cls}">${big&&num?`<span class="d-big">${pad2(num)}</span>`:''}${head||''}${kick?`<div class="d-kick">${kick}</div>`:''}${title?`<div class="d-title"><h2>${title}</h2></div>`:''}<div class="d-body">${body}</div>${num?`<span class="d-foot">${foot||''}</span><span class="d-num">${pad2(num)}</span>`:''}</div>`;
+function pageHtml({cls='',head,kick,title,body,num,foot,big=true,bar=''}){
+  const ce=bar?' contenteditable="true"':'';
+  return `<div class="sheet ${cls}">${bar}${big&&num?`<span class="d-big">${pad2(num)}</span>`:''}${head||''}${kick?`<div class="d-kick">${kick}</div>`:''}${title||bar?`<div class="d-title"><h2${ce} data-f="titulo">${title}</h2></div>`:''}<div class="d-body"${ce} data-f="cuerpo">${body}</div>${num?`<span class="d-foot">${foot||''}</span><span class="d-num">${pad2(num)}</span>`:''}</div>`;
 }
-function closeHtml(s,V,B,hd){const m=marca();return `<div class="sheet close-sheet"><span class="cl-iso">${ISO('#ffffff',56)}</span><div class="d-kick">Gracias</div><div class="d-title"><h2>${hd(s.titulo)}</h2></div><div class="d-body">${md(s.cuerpo,V,B)}</div></div>`}
+function closeHtml(s,V,B,hd,bar=''){const m=marca(),ce=bar?' contenteditable="true"':'';return `<div class="sheet close-sheet">${bar}<span class="cl-iso">${ISO('#ffffff',56)}</span><div class="d-kick">Gracias</div><div class="d-title"><h2${ce} data-f="titulo">${hd(s.titulo)}</h2></div><div class="d-body"${ce} data-f="cuerpo">${md(s.cuerpo,V,B)}</div></div>`}
 const MET_KPI=[['seguidores','Seguidores',1],['nuevos','Seguidores nuevos'],['alcance','Cuentas alcanzadas'],['visualizaciones','Visualizaciones'],['interacciones','Interacciones'],['tasa','Tasa de interacción'],['visitas','Visitas al perfil'],['clics','Clics en el link'],['publicaciones','Publicaciones']];
 const MET_TXT=[['destacado','Lo que mejor funcionó'],['top','La publicación del mes'],['proximo','Lo que viene el mes que viene']];
 const numFmt=n=>Number(n).toLocaleString('es-AR',{maximumFractionDigits:1});
@@ -1490,6 +1498,13 @@ function cobRowsAuto(cli,pre,opt={}){
   return rows;
 }
 function buildDoc(k,cli,pre,opt={}){
+  const ed=!!(S.doc?.edit&&S.doc.draftK===k&&inlineOk(k)&&!opt.pdf);ED=ed;
+  try{return buildDoc_(k,cli,pre,opt,ed)}finally{ED=false}
+}
+const inlineOk=k=>['paginas','flujo'].includes(TPL[k]?.modo);
+const LAYS=[['','Diseño: original'],['std','Diseño: texto'],['cards2','Diseño: tarjetas'],['steps','Diseño: pasos'],['services','Diseño: servicios'],['split','Diseño: dos columnas']];
+function edBar(i,N,s,pg){return `<div class="edbar" data-skip contenteditable="false">${pg&&i<N-1?`<select data-elay="${i}" title="Diseño de la página">${LAYS.map(([v,l])=>`<option value="${v}" ${v===(s.lay||'')?'selected':''}>${l}</option>`).join('')}</select>`:''}${i>0?`<button type="button" data-eup="${i}" title="Subir">↑</button>`:''}<button type="button" data-eadd="${i}">+ ${pg?'Página':'Sección'}</button>${N>1?`<button type="button" data-erm="${i}">Quitar</button>`:''}</div>`}
+function buildDoc_(k,cli,pre,opt,ed){
   const T={...tplOf(k),secciones:docSecs(k,cli,pre)},m=marca(),e=est(),V=ctx(cli,pre,opt),B=blocks(cli,pre);
   const style=`--pri:${m.primario};--dk:${m.oscuro};--lt:${m.claro};--so:${m.suave};--ff:'${m.fuente}'`;
   const nm=cli?.nombre||'';
@@ -1511,6 +1526,7 @@ function buildDoc(k,cli,pre,opt={}){
      <div class="legal">${md(S2.leyenda?.cuerpo||'',V,B)}</div></div></div></div>`;
   }
   if(T.modo==='flujo'){
+    if(ed)return `<div class="doc flow" style="${style}"><div class="sheet">${head}<div class="d-kick">${esc(nm||'Cliente nuevo')}</div><div class="d-title"><h2>${esc(T.nombre)}</h2></div><div class="d-body">${T.secciones.map((s,i,a)=>`<div class="edsec" data-sec="${i}">${edBar(i,a.length,s,false)}${s.id==='partes'?'':`<h4 contenteditable="true" data-f="titulo">${esc(s.titulo)}</h4>`}<div contenteditable="true" data-f="cuerpo">${md(s.cuerpo,V,B)}</div></div>`).join('')}</div></div></div>`;
     return `<div class="doc flow" style="${style}"><div class="sheet">${head}<div class="d-kick">${esc(nm||'Cliente nuevo')}</div><div class="d-title"><h2>${esc(T.nombre)}</h2></div><div class="d-body">${T.secciones.map(s=>(s.id==='partes'?'':`<h4>${esc(s.titulo)}</h4>`)+md(s.cuerpo,V,B)).join('')}</div></div></div>`;
   }
   if(T.modo==='metricas'){
@@ -1547,10 +1563,11 @@ function buildDoc(k,cli,pre,opt={}){
   const lay=(LAY[k]||{});
   const secs=T.secciones,N=secs.length;
   const pages=secs.map((s,i)=>{const last=i===N-1,L=last?'close':(s.lay||lay[s.id]||'std');
-    if(last)return closeHtml(s,V,B,hd).replace('<div class="sheet','<div data-sec="'+i+'" class="sheet');
+    const bar=ed?edBar(i,N,s,true):'';
+    if(last)return closeHtml(s,V,B,hd,bar).replace('<div class="sheet','<div data-sec="'+i+'" class="sheet');
     const body=renderLayout(L,s.cuerpo,V,B,hd);
     const cls={price:'dark price',welcome:'welcome',hero:'hero',plain:'plain'}[L]||'';
-    return pageHtml({cls,head,kick:esc(T.nombre),title:hd(s.titulo),body,num:i+2,foot}).replace('<div class="sheet','<div data-sec="'+i+'" class="sheet')}).join('');
+    return pageHtml({cls,head,kick:esc(T.nombre),title:hd(s.titulo),body,num:i+2,foot,bar}).replace('<div class="sheet','<div data-sec="'+i+'" class="sheet')}).join('');
   return `<div class="doc" style="${style}">${cover}${pages}</div>`;
 }
 const LAY={propuesta:{hola:'hero',somos:'services',inversion:'price',pasos:'steps',tener:'cards2'},
@@ -1562,17 +1579,17 @@ function renderLayout(L,txt,V,B,hd){
   const {pre,gs}=splitGroups(txt);const M=x=>md(x,V,B);
   const two=(x)=>{const i=x.indexOf(' · ');return i<0?['',x]:[x.slice(0,i),x.slice(i+3)]};
   switch(L){
-   case 'services':return `${pre?`<p class="lead">${hd(pre)}</p>`:''}<div class="svc-grid${gs.length>9?' many':''}">${gs.map((g,i)=>`<div class="svc"><span class="no">${String(i+1).padStart(2,'0')}</span><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`;
-   case 'price':{const [lead,...rest]=pre.split(/\n\s*\n/);return `<span class="kick">Tu inversión</span><p class="lead">${hd(lead||'')}</p>${M(rest.join('\n\n'))}<div class="price-cards">${gs.map(g=>`<div><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`}
+   case 'services':return `${pre?`<p class="lead">${hd(pre)}</p>`:''}<div class="svc-grid${gs.length>9?' many':''}">${gs.map((g,i)=>`<div class="svc"><span class="no" data-skip contenteditable="false">${String(i+1).padStart(2,'0')}</span><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`;
+   case 'price':{const [lead,...rest]=pre.split(/\n\s*\n/);return `<span class="kick" data-skip contenteditable="false">Tu inversión</span><p class="lead">${hd(lead||'')}</p>${M(rest.join('\n\n'))}<div class="price-cards">${gs.map(g=>`<div><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`}
    case 'steps':return `${pre?M(pre):''}<div class="d-steps">${gs.map((g,i)=>{const [a,b]=two(g.h);return `<div><span class="n">${esc(a||String(i+1).padStart(2,'0'))}</span><h5>${hd(b)}</h5>${M(g.b)}</div>`}).join('')}</div>`;
    case 'timeline':return `${pre?M(pre):''}<div class="tline">${gs.map(g=>{let [a,b]=two(g.h);const pm=b.match(/^(.*?)\s*\(([^)]+)\)\s*$/);return `<div><span class="et">${esc(a)}</span><h5>${hd(pm?pm[1]:b)}${pm?`<span>${esc(pm[2])}</span>`:''}</h5>${M(g.b)}</div>`}).join('')}</div>`;
    case 'g3c':{const tail=gs.length>3?gs.slice(3):[];return `${pre?M(pre):''}<div class="g3c">${gs.slice(0,3).map(g=>`<div><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>${tail.map(g=>`<h4>${hd(g.h)}</h4>${M(g.b)}`).join('')}`}
    case 'cards2':{let G=gs,P=pre;if(!G.length){const ls=[],rest=[];pre.split('\n').forEach(l=>{const mm=l.trim().match(/^- \*\*(.+?):?\*\*:?\s*(.*)$/);if(mm)ls.push({h:mm[1],b:mm[2]});else rest.push(l)});if(ls.length){G=ls;P=rest.join('\n').trim()}}return `${P?M(P):''}<div class="cards2">${G.map(g=>`<div><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`}
-   case 'kit':return `${pre?M(pre):''}<div class="split">${gs.map(g=>`<div><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>${B.links_marca?B.links_marca():''}`;
+   case 'kit':return `${pre?M(pre):''}<div class="split">${gs.map(g=>`<div><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>${B.links_marca?`<div data-skip contenteditable="false">${B.links_marca()}</div>`:''}`;
    case 'split':return `${pre?M(pre):''}<div class="split">${gs.map(g=>`<div><h5>${hd(g.h)}</h5>${M(g.b)}</div>`).join('')}</div>`;
    case 'check':return `<div class="chk">${M(txt)}</div>`;
    case 'callout':return `<div class="callout">${M(txt)}</div>`;
-   case 'bigdays':return `<div class="bigd"><b>${esc(V.dias_resguardo)}</b><span>días para descargar y guardar tu material</span></div>${M(txt)}`;
+   case 'bigdays':return `<div class="bigd" data-skip contenteditable="false"><b>${esc(V.dias_resguardo)}</b><span>días para descargar y guardar tu material</span></div>${M(txt)}`;
    default:return M(txt);
   }
 }
@@ -1643,7 +1660,12 @@ function vDocumentos(){
   const ready=nuevo||!!d.cli;
   const own=docOwner();
   if(d.edit&&(d.draftK!==d.tpl||d.draftO!==(own?own.col+own.id:''))){d.edit=false;d.draft=null}
-  if(d.edit&&ready){const secs=d.draft||[],pg=T.modo==='paginas';
+  if(d.edit&&ready&&inlineOk(d.tpl)){
+    panel=`<div class="ded" id="dedi"><div class="f"><b style="color:var(--ink);font-size:15px">Editando ${esc(T.nombre)}</b><span>Hacé clic en cualquier texto del documento y escribí. Lo resaltado en naranja se completa solo con los datos del cliente o del presupuesto. Arriba de cada página tenés el diseño y los botones para subir, quitar o agregar páginas.</span></div>
+    <div class="f"><b style="color:var(--ink);font-size:13px">Formato del texto seleccionado</b><div class="edtools"><button type="button" class="btn sm ghost" data-fmt="h4">Subtítulo</button><button type="button" class="btn sm ghost" data-fmt="p">Texto</button><button type="button" class="btn sm ghost" data-fmt="ul">Lista</button><button type="button" class="btn sm ghost" data-fmt="b"><b>Negrita</b></button><button type="button" class="btn sm ghost" data-fmt="mk">Marcar a completar</button></div></div>
+    <p class="m" style="margin:0;color:var(--mut);font-size:12.5px">Los cambios se guardan solo para ${own?esc(own.label):'este documento'}; la plantilla de los demás clientes no cambia.</p>
+    <div class="dbar"><button type="button" class="btn pri" id="ded_save">Guardar cambios</button><button type="button" class="btn ghost" id="ded_cancel">Cancelar</button>${own?.has?'<button type="button" class="btn danger" id="ded_reset">Volver al texto de la plantilla</button>':''}</div></div>`}
+  else if(d.edit&&ready){const secs=d.draft||[],pg=T.modo==='paginas';
     panel=`<div class="ded" id="ded"><div class="f"><b style="color:var(--ink);font-size:15px">Editando ${esc(T.nombre)}</b><span>Los cambios se guardan solo para ${own?esc(own.label):'este documento'}; la plantilla de los demás clientes no cambia. Tocá una página del documento para ir a su texto. Usá ## para subtítulos, - para listas, **negrita** y [[texto]] para marcar algo a completar.</span></div>
     ${secs.map((x,i)=>`<div class="dsec${d.edFocus===i?' on':''}" data-di="${i}"><div class="row" style="gap:6px;align-items:end"><label class="f" style="flex:1">${pg?'Página '+(i+2):'Sección '+(i+1)}<input data-ds="titulo" value="${esc(x.titulo||'')}"></label>${pg&&i<secs.length-1?`<label class="f">Diseño<select data-ds="lay">${[['','Original'],['std','Texto'],['cards2','Tarjetas'],['steps','Pasos'],['services','Servicios']].map(([v,l])=>`<option value="${v}" ${v===(x.lay||'')?'selected':''}>${l}</option>`).join('')}</select></label>`:''}</div>
      <label class="f" style="margin-top:6px"><textarea data-ds="cuerpo">${esc(x.cuerpo||'')}</textarea></label>
@@ -1659,17 +1681,66 @@ function vDocumentos(){
     <button class="btn pri" id="dl" ${ready?'':'disabled'}>${dlLabel()}</button>
     ${T.modo==='calendario'?'':'<button class="btn ghost" data-a="editThisTpl">Editar textos de esta plantilla</button>'}
    </div></div></div>`}
-   <div>${legal}<div class="pv${d.edit?' editing':''}" id="pv">${ready?`<div class="pvz" id="pvz">${docHtml(d.tpl)}</div>`:`<div style="background:var(--sf);border-radius:12px;padding:40px;text-align:center;color:var(--mut)">Elegí un cliente para ver el documento armado.<br>Lo resaltado en amarillo son datos que faltan cargar.</div>`}</div></div></div>`;
+   <div>${legal}<div class="pv${d.edit?(inlineOk(d.tpl)?' inl':' editing'):''}" id="pv">${ready?`<div class="pvz" id="pvz">${docHtml(d.tpl)}</div>`:`<div style="background:var(--sf);border-radius:12px;padding:40px;text-align:center;color:var(--mut)">Elegí un cliente para ver el documento armado.<br>Lo resaltado en amarillo son datos que faltan cargar.</div>`}</div></div></div>`;
 }
 /* dónde se guardan los textos propios del documento abierto */
 function docOwner(){const d=S.doc,k=d.tpl;
   if(isNuevo(k)){const p=S.presupuestos[d.npre];return p?{col:'presupuestos',id:d.npre,obj:p,label:'el presupuesto '+(p.numero||''),has:!!p.textos?.[k]?.length}:null}
   const c=S.clientes[d.cli];return c?{col:'clientes',id:d.cli,obj:c,label:c.nombre,has:!!c.textos?.[k]?.length}:null}
+/* edición directa: del documento editado de vuelta a texto con formato */
+function inMd(n){let o='';n.childNodes.forEach(c=>{if(c.nodeType===3){o+=c.nodeValue.replace(/\u00a0/g,' ');return}if(c.nodeType!==1)return;const t=c.tagName;
+  if(c.hasAttribute('data-skip'))return;
+  if(c.dataset.v){o+='{{'+c.dataset.v+'}}';return}
+  if(c.hasAttribute('data-mk')){const x=c.textContent.replace(/^\[|\]$/g,'').trim();if(x)o+='[['+x+']]';return}
+  if(t==='BR'){o+='\n';return}
+  if(t==='STRONG'||t==='B'){const x=inMd(c);o+=x.trim()?'**'+x.trim()+'**'+(/\s$/.test(x)?' ':''):x;return}
+  if(t==='DIV'||t==='P'||t==='LI'){o+=(o&&!o.endsWith('\n')?'\n':'')+inMd(c);return}
+  o+=inMd(c)});return o}
+function blkMd(el){const out=[];const one=x=>x.replace(/\n/g,' ').replace(/\s+/g,' ').trim();
+  const para=x=>{x=x.split('\n').map(l=>l.trim()).join('\n').replace(/\n{2,}/g,'\n').trim();if(x)out.push(x)};
+  const walk=n=>{n.childNodes.forEach(c=>{if(c.nodeType===3){para(c.nodeValue);return}if(c.nodeType!==1)return;
+    if(c.hasAttribute('data-skip'))return;
+    if(c.dataset.blk){out.push('{{'+c.dataset.blk+'}}');return}
+    const t=c.tagName,par=c.parentElement?.classList||{contains:()=>false};
+    if(par.contains('d-steps')&&t==='DIV'){const nn=c.querySelector(':scope>.n'),h=c.querySelector(':scope>h5');out.push('## '+(nn&&one(nn.textContent)?one(nn.textContent)+' · ':'')+(h?one(inMd(h)):''));const w=document.createElement('div');[...c.childNodes].forEach(x=>{if(x!==nn&&x!==h)w.appendChild(x.cloneNode(true))});walk(w);return}
+    if(par.contains('tline')&&t==='DIV'){const et=c.querySelector(':scope>.et'),h=c.querySelector(':scope>h5');let hh='',pp='';if(h){const hc=h.cloneNode(true);const sp=hc.querySelector('span:not([data-v])');if(sp){pp=one(sp.textContent);sp.remove()}hh=one(inMd(hc))}
+      out.push('## '+(et&&one(et.textContent)?one(et.textContent)+' · ':'')+hh+(pp?' ('+pp+')':''));const w=document.createElement('div');[...c.childNodes].forEach(x=>{if(x!==et&&x!==h)w.appendChild(x.cloneNode(true))});walk(w);return}
+    if(/^H[1-6]$/.test(t)){const x=one(inMd(c));if(x)out.push('## '+x);return}
+    if(t==='P'){para(inMd(c));return}
+    if(t==='UL'||t==='OL'){const ls=[...c.querySelectorAll(':scope>li')].map(l=>one(inMd(l))).filter(Boolean).map(x=>'- '+x);if(ls.length)out.push(ls.join('\n'));return}
+    if(t==='TABLE'){para(c.textContent);return}
+    if(['STRONG','B','SPAN','EM','I','A'].includes(t)&&!c.querySelector('p,div,ul,h5,h4')){para(inMd(c));return}
+    walk(c)})};
+  walk(el);return out.join('\n\n')}
+function edCollect(){const z=$('#pvz');if(!z||!S.doc.draft)return S.doc.draft;
+  z.querySelectorAll('[data-sec]').forEach(sec=>{const i=+sec.dataset.sec,o=S.doc.draft[i];if(!o)return;
+    const t=sec.querySelector('[data-f="titulo"]'),b=sec.querySelector('[data-f="cuerpo"]');
+    if(t)o.titulo=one_(inMd(t));if(b)o.cuerpo=blkMd(b)});
+  return S.doc.draft}
+const one_=x=>x.replace(/\n/g,' ').replace(/\s+/g,' ').trim();
 function dedRead(){return [...document.querySelectorAll('#ded .dsec')].map((r,i)=>{const o={...(S.doc.draft[i]||{})};r.querySelectorAll('[data-ds]').forEach(x=>o[x.dataset.ds]=x.value);if(!o.lay)delete o.lay;return o})}
 after.documentos=()=>{
   $('#ded_on')?.addEventListener('click',()=>{const k=S.doc.tpl,a=docArgs(k);if(!a)return;
     if(isNuevo(k)&&!S.presupuestos[S.doc.npre]){toast('Elegí un presupuesto: los cambios del documento se guardan ahí');return}
     S.doc.draft=JSON.parse(JSON.stringify(docSecs(k,a[0],a[1])));S.doc.draftK=k;const o=docOwner();S.doc.draftO=o?o.col+o.id:'';S.doc.edit=true;S.doc.edFocus=null;render()});
+  if(S.doc.edit&&$('#dedi')){const z=$('#pvz');
+    const keep=fn=>{const y=window.scrollY;edCollect();fn(S.doc.draft);S._noCol=true;render();window.scrollTo(0,y)};
+    z?.addEventListener('paste',e=>{if(!e.target.closest('[contenteditable="true"]'))return;e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text/plain');document.execCommand('insertText',false,t)});
+    z?.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-f="titulo"]')){e.preventDefault()}});
+    z?.addEventListener('change',e=>{const sl=e.target.closest('[data-elay]');if(!sl)return;keep(d=>{const o=d[+sl.dataset.elay];if(sl.value)o.lay=sl.value;else delete o.lay})});
+    z?.addEventListener('click',e=>{const b=e.target.closest('[data-eup],[data-erm],[data-eadd]');if(!b)return;e.preventDefault();
+      keep(d=>{if(b.dataset.eup){const i=+b.dataset.eup;[d[i-1],d[i]]=[d[i],d[i-1]]}else if(b.dataset.erm){d.splice(+b.dataset.erm,1)}else{const i=+b.dataset.eadd;d.splice(i+1,0,{id:'p'+uid(),titulo:'Nueva página',cuerpo:'Escribí acá.',lay:'std'})}})});
+    $('#dedi').addEventListener('mousedown',e=>{if(e.target.closest('[data-fmt]'))e.preventDefault()});
+    $('#dedi').addEventListener('click',e=>{const b=e.target.closest('[data-fmt]');if(!b)return;const f=b.dataset.fmt;const sel=window.getSelection();
+      if(!sel.rangeCount||!sel.anchorNode||!z.contains(sel.anchorNode)||!sel.anchorNode.parentElement?.closest('[data-f="cuerpo"]')){toast('Primero hacé clic en el texto del documento');return}
+      if(f==='h4'||f==='p')document.execCommand('formatBlock',false,f);else if(f==='ul')document.execCommand('insertUnorderedList');else if(f==='b')document.execCommand('bold');
+      else if(f==='mk'){const t=sel.toString();if(!t.trim()){toast('Seleccioná el texto a marcar');return}document.execCommand('insertHTML',false,`<span class="miss" data-mk>${esc(t)}</span>&nbsp;`)}});
+    $('#ded_cancel').addEventListener('click',()=>{S.doc.edit=false;S.doc.draft=null;render()});
+    $('#ded_save').addEventListener('click',async e=>{const o=docOwner();if(!o){toast('No hay dónde guardar este documento');return}const b=e.target;b.disabled=true;const k=S.doc.tpl,secs=JSON.parse(JSON.stringify(edCollect()));
+      try{await save(o.col,o.id,{...o.obj,textos:{...(o.obj.textos||{}),[k]:secs}});S.doc.edit=false;S.doc.draft=null;render();toast('Documento guardado')}catch(err){b.disabled=false}});
+    $('#ded_reset')?.addEventListener('click',()=>confirmBox('¿Volver al texto de la plantilla? Se pierden los cambios propios de este documento.',async()=>{const o=docOwner();if(!o)return;const t={...(o.obj.textos||{})};delete t[S.doc.tpl];
+      try{await save(o.col,o.id,{...o.obj,textos:t});S.doc.edit=false;S.doc.draft=null;render();toast('Volvió al texto de la plantilla')}catch(err){}},'Sí, volver'));
+  }
   if(S.doc.edit&&$('#ded')){const ded=$('#ded');
     ded.addEventListener('input',()=>{S.doc.draft=dedRead();refreshPv()});
     ded.addEventListener('change',e=>{if(e.target.dataset.ds==='lay'){S.doc.draft=dedRead();refreshPv()}});
@@ -1736,7 +1807,7 @@ async function downloadPdf(){
 async function pdfOne(k){
   const T=TPL[k],a=docArgs(k);if(!a)throw 0;const cli=a[0];
   const holder=document.createElement('div');holder.style.cssText='position:fixed;left:-10000px;top:0;width:794px';
-  holder.innerHTML=buildDoc(k,...a);
+  holder.innerHTML=buildDoc(k,a[0],a[1],{...(a[2]||{}),pdf:true});
   holder.querySelectorAll('.sheet').forEach(s=>{s.style.marginBottom='0';s.style.boxShadow='none'});
   if(T.modo==='paginas'||T.modo==='metricas')holder.querySelectorAll('.sheet').forEach(s=>{s.style.height='1122px';s.style.minHeight='0'});
   document.body.appendChild(holder);
